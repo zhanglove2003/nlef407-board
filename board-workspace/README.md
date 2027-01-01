@@ -33,3 +33,9 @@
 ## 项目原文档
 
 [硬件约束](../docs/HARDWARE_CONSTRAINTS.md) · [离线串口设计](../docs/OFFLINE_SERIAL_CONFIG_DESIGN.md) · [固件说明](../firmware/README.md) · [工作区文件索引](../工作区文件索引.md)
+
+## 代码仓库
+
+- 本地 Git 仓库已初始化（分支 `main`，首次提交 `bbaccca`）；GitHub 私有仓库：https://github.com/zhanglove2003/nlef407-board 。
+- 远程推送待确认：`gh` 已登录、代理可用，但当前环境的 Git 凭据助手无法创建管道，尚未推送。
+- 已排除入库：`资料/`、`tools/flash/`、`board-workspace/specs/原始资料/` 的 pdf/docx/xlsx、`firmware/device_triples.h`、`cloud/aliyun_env.json`、`server/venv/`、`tools/toolchain/` 下的本机工具链、`out/` 与 `build_output/`。
