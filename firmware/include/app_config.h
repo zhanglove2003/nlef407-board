@@ -23,10 +23,16 @@
 #define APP_MQTT_RECONNECT_INTERVAL_MS  5000      /* 断线重连间隔 */
 #define APP_MQTT_TASK_TICK_MS           100       /* 上报任务轮询节拍 */
 #define APP_MQTT_PUB_TASK_STACK         4096
+#ifndef APP_CMD_QUEUE_DEPTH
+#define APP_CMD_QUEUE_DEPTH            4
+#endif
+#ifndef APP_ACK_QUEUE_DEPTH
+#define APP_ACK_QUEUE_DEPTH            8
+#endif
 
 /* ========================================================================= */
 /* 2. Wi-Fi（板载 ESP-12F，USART3: PB10=TX→ESP_RXD, PB11=RX←ESP_TXD）          */
-/*    首次烧录前请改成现场路由器；也可用串口 shell 配网后同步修改这里          */
+/*    保留旧 Wi-Fi 占位宏；运行时使用配网服务管理的配置。                      */
 /* ========================================================================= */
 #ifndef APP_WIFI_SSID
 #define APP_WIFI_SSID                   "YOUR_WIFI_SSID"
@@ -35,6 +41,26 @@
 #define APP_WIFI_PASSWORD               "YOUR_WIFI_PASSWORD"
 #endif
 #define APP_WIFI_CONNECT_TIMEOUT_MS     15000
+
+/* 演示默认值；生产环境通过私有构建配置提供可信地址、令牌与热点口令。 */
+#ifndef CONSOLE_BASE_URL
+#define CONSOLE_BASE_URL               "http://192.168.1.100:8000"
+#endif
+#ifndef CONSOLE_TOKEN
+#define CONSOLE_TOKEN                  ""
+#endif
+#ifndef PROV_AP_SSID
+#define PROV_AP_SSID                   "NLEF407-Setup"
+#endif
+#ifndef PROV_AP_PASSWORD
+#define PROV_AP_PASSWORD               ""
+#endif
+#ifndef PROV_PORTAL_IDLE_MS
+#define PROV_PORTAL_IDLE_MS            600000u
+#endif
+#ifndef PROV_TRIAL_TIMEOUT_MS
+#define PROV_TRIAL_TIMEOUT_MS          15000u
+#endif
 
 /* ========================================================================= */
 /* 3. 任务周期与交互时序                                                      */
@@ -49,6 +75,23 @@
 #define APP_UNLOCK_BEEP_COUNT           2         /* 解锁短鸣：两声 */
 #define APP_TEST_BEEP_MS                300       /* cmd_buzzer=1 测试鸣叫时长 */
 #define APP_VOICE_SPK_VOL               80        /* WM8978 扬声器音量 0..100（内部映射 0..60，80≈48/63） */
+
+/* 音乐流参数独立于 16 kHz 语音提示。 */
+#ifndef AUDIO_STREAM_RING_BYTES
+#define AUDIO_STREAM_RING_BYTES        16384u
+#endif
+#ifndef AUDIO_STREAM_PREFILL_MS
+#define AUDIO_STREAM_PREFILL_MS        2000u
+#endif
+#ifndef AUDIO_STREAM_SAMPLE_RATE
+#define AUDIO_STREAM_SAMPLE_RATE       8000u
+#endif
+#ifndef AUDIO_STREAM_BLOCK_SAMPLES
+#define AUDIO_STREAM_BLOCK_SAMPLES     256u
+#endif
+#ifndef AUDIO_DEFAULT_VOLUME
+#define AUDIO_DEFAULT_VOLUME           60
+#endif
 
 /* ========================================================================= */
 /* 4. 监测算法与默认阈值（与 docs/API_CONTRACT.md 严格一致）                   */
@@ -112,7 +155,27 @@
 /* --- KEY0：PA0（group=0, pin=0 → 0），板卡实测空闲为低电平、按下为高电平 --- */
 #define APP_GPIO_KEY0                   0         /* 真实 HDF gpio 号 PA0 */
 #define APP_KEY0_PRESSED_LEVEL          1         /* #53 实测：设为 0 时上电 2s 误触发长按，改为高电平有效 */
-/* --- 其它（勿动）：PA8=MOS(5)、PB0/PB1/PB2/PC13/PF11=OLED、PG15=WIFI_RESET --- */
+/* KEY1：PE2 (4*16+2)，按原理图外部上拉、按下低；丝印及极性待实板确认。 */
+#ifndef APP_GPIO_KEY1
+#define APP_GPIO_KEY1                  66
+#endif
+#ifndef APP_KEY1_PRESSED_LEVEL
+#define APP_KEY1_PRESSED_LEVEL         0
+#endif
+#ifndef APP_KEY1_LONG_PRESS_MS
+#define APP_KEY1_LONG_PRESS_MS         3000u
+#endif
+/* 风扇：PA8 MOS，负载和感性保护核实前禁用，禁用时不写此引脚。 */
+#ifndef APP_FAN_ENABLE
+#define APP_FAN_ENABLE                 0
+#endif
+#ifndef APP_GPIO_FAN
+#define APP_GPIO_FAN                   8
+#endif
+#ifndef APP_GPIO_FAN_ACTIVE_LEVEL
+#define APP_GPIO_FAN_ACTIVE_LEVEL      1
+#endif
+/* --- 其它（勿动）：PB0/PB1/PB2/PC13/PF11=OLED、PG15=WIFI_RESET --- */
 
 /* --- OLED：1.3 寸 128x64，SSD1306 兼容，4 线 SPI（厂商 oled 驱动） --- */
 #define APP_OLED_LINES                  4         /* 8x16 字体：4 行 */

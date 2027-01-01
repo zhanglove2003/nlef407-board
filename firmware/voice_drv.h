@@ -9,6 +9,9 @@
 #ifndef VOICE_DRV_H
 #define VOICE_DRV_H
 
+#include <stddef.h>
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -31,11 +34,30 @@ void voice_drv_deinit(void);
 /* 是否已就绪（WM8978 初始化且播放器打开成功） */
 int voice_drv_is_ready(void);
 
-/* 非阻塞触发播放指定语音（新事件可抢占当前正在播放的语音）；0 已入队，-1 未就绪/非法 ID */
+/* 报警优先；同优先级新提示可抢占旧提示。0 已入队，-1 未就绪/非法 ID。 */
 int voice_drv_play(int voice_id);
 
-/* 设置扬声器音量（0..100，内部映射 WM8978 0..60） */
+/* 投递音量（0..100，WM8978 映射 0..60）；绑定音乐时提示音使用独立配置。 */
 int voice_drv_set_vol(int vol);
+
+/* Internal audio_service bridge. All callbacks run with the shared audio
+ * mutex held. The owner alone calls fill/start/end, never from an ISR. */
+typedef enum { VOICE_MUSIC_OFF, VOICE_MUSIC_HOLD, VOICE_MUSIC_READY } voice_music_mode_t;
+typedef struct {
+    void (*prompt)(int active);
+    voice_music_mode_t (*mode)(uint32_t *epoch, int running);
+    int (*fill)(int16_t *pcm, size_t frames);
+    void (*started)(void);
+    void (*ended)(int failed);
+} voice_music_ops_t;
+
+int voice_drv_lock(void);
+int voice_drv_try_lock(void);
+void voice_drv_unlock(void);
+/* Caller holds the lock for bind and set_vol_locked. NULL detaches music. */
+void voice_drv_bind_music(const voice_music_ops_t *ops);
+void voice_drv_set_vol_locked(int vol);
+int voice_drv_volume(void);
 
 #ifdef __cplusplus
 }

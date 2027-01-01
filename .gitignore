@@ -15,6 +15,19 @@ server/venv/
 **/__pycache__/
 *.py[cod]
 
+# 编辑器日志、临时文件与交叉编译输出；协议测试向量是输入样本
+/Typora_Hook_Log.txt
+*.tmp
+*.swp
+*.o
+*.obj
+*.elf
+*.axf
+*.hex
+*.map
+*.bin
+!/protocol/audio/vectors/*.bin
+
 # 工具链下载与交叉编译中间产物（含编译期嵌入的 deviceSecret）
 tools/toolchain/arm-none-eabi-gcc/
 tools/toolchain/downloads/

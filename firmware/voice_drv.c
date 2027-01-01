@@ -19,7 +19,7 @@
 #include "cmsis_os2.h"
 #include "voice_prompts.h"
 
-#define LOG_TAG "[coldchain/voice]"
+#define LOG_TAG "[AUDIO]"
 
 #ifndef APP_VOICE_SPK_VOL
 #define APP_VOICE_SPK_VOL 80
@@ -56,10 +56,48 @@ typedef struct {
     int8_t step_index;
 } ima_decode_ctx_t;
 
-static volatile int g_ready = 0;
-static volatile int g_task_running = 0;
-static volatile int g_pending_voice = -1;
-static osThreadId_t g_voice_tid = NULL;
+/* One persistent mutex also serializes audio_stream cursors with the HTTP
+ * producer. No socket, I2C transaction or DMA completion wait under it. */
+static osMutexId_t g_lock;
+static const voice_music_ops_t *g_music;
+static int g_running, g_ready, g_alive;
+static int g_alarm = -1, g_prompt = -1;
+static int g_volume = APP_VOICE_SPK_VOL;
+
+int voice_drv_lock(void)
+{
+    return g_lock && osMutexAcquire(g_lock, osWaitForever) == osOK ? 0 : -1;
+}
+
+int voice_drv_try_lock(void)
+{
+    return g_lock && osMutexAcquire(g_lock, 0) == osOK ? 0 : -1;
+}
+
+void voice_drv_unlock(void)
+{
+    (void)osMutexRelease(g_lock);
+}
+
+void voice_drv_bind_music(const voice_music_ops_t *ops)
+{
+    g_music = ops;
+}
+
+static int is_alarm(int id)
+{
+    return id >= VOICE_ID_TEMP_ALARM && id <= VOICE_ID_IMPACT_ALARM;
+}
+
+static int clip_active(int id)
+{
+    if (voice_drv_lock()) {
+        return 0;
+    }
+    int active = g_running && g_alarm < 0 && (is_alarm(id) || g_prompt < 0);
+    voice_drv_unlock();
+    return active;
+}
 
 static int16_t ima_decode_nibble(ima_decode_ctx_t *ctx, uint8_t nibble)
 {
@@ -147,6 +185,7 @@ static void play_clip_blocking(int voice_id)
     uint8_t *buf1;
     uint8_t *buf2;
     int tail_zero_bufs = 0;
+    unsigned idle = 0;
 
     if (voice_id < 0 || voice_id >= VOICE_COUNT) {
         return;
@@ -178,17 +217,23 @@ static void play_clip_blocking(int voice_id)
         return;
     }
 
-    while (g_task_running && g_pending_voice < 0 && tail_zero_bufs < VOICE_TAIL_BUFFERS) {
+    while (clip_active(voice_id) && tail_zero_bufs < VOICE_TAIL_BUFFERS) {
         if (AudioPlayerGetSendStatus() == 1) {
             uint8_t *dst;
+            idle = 0;
             AudioPlayerSendStatusClear();
             dst = AudioPlayerGetDmaAddr(0);
-            if (dst != NULL) {
-                if (fill_dma_buffer(&ctx, dst) == 0u) {
-                    tail_zero_bufs++;
-                }
+            if (!dst) {
+                break;
+            }
+            if (fill_dma_buffer(&ctx, dst) == 0u) {
+                tail_zero_bufs++;
             }
         } else {
+            if (++idle >= 100) { /* No transfer for one second. */
+                printf(LOG_TAG " prompt DMA timeout\r\n");
+                break;
+            }
             osDelay(10);
         }
     }
@@ -196,99 +241,261 @@ static void play_clip_blocking(int voice_id)
     (void)AudioPlayerStop();
 }
 
+typedef struct {
+    uint32_t epoch;
+    int active;
+    int paused;
+    unsigned idle;
+    int silent;
+} player_t;
+
+static void stop_music(player_t *p)
+{
+    if (p->active) {
+        (void)AudioPlayerStop();
+    }
+    *p = (player_t){0};
+}
+
+static int refill(player_t *p, int index)
+{
+    uint8_t *buf = AudioPlayerGetDmaAddr(index);
+    if (!buf) {
+        return -1;
+    }
+    int valid = g_music->fill((int16_t *)(void *)buf, VOICE_DMA_FRAMES);
+    p->silent = valid ? 0 : p->silent + 1;
+    return valid < 0 ? -1 : 0;
+}
+
+/* One bounded step, under the same mutex as commands and ring publication.
+ * Two consecutive silent fills mean even the last partial half has played. */
+static void music_step(player_t *p)
+{
+    uint32_t epoch = 0;
+    voice_music_mode_t mode = g_music ? g_music->mode(&epoch, p->active) : VOICE_MUSIC_OFF;
+    if (mode == VOICE_MUSIC_OFF || (p->active && p->epoch != epoch)) {
+        stop_music(p);
+        return;
+    }
+    if (mode == VOICE_MUSIC_HOLD) {
+        if (p->active && !p->paused) {
+            if (AudioPlayerPause() != AUDIO_RET_OK) {
+                goto failed;
+            }
+            p->paused = 1;
+        }
+        return;
+    }
+    if (p->paused) {
+        /* Preserve both pre-rendered halves and the pending transfer flag. */
+        if (AudioPlayerStart() != AUDIO_RET_OK) {
+            goto failed;
+        }
+        p->paused = 0;
+        p->idle = 0;
+        g_music->started();
+        return;
+    }
+    if (!p->active) {
+        p->epoch = epoch;
+        if (refill(p, 1) || refill(p, 2)) {
+            goto failed;
+        }
+        if (p->silent >= VOICE_TAIL_BUFFERS) {
+            p->silent = 0;
+            g_music->ended(0);
+            return;
+        }
+        AudioPlayerSendStatusClear();
+        if (AudioPlayerStart() != AUDIO_RET_OK) {
+            goto failed;
+        }
+        p->active = 1;
+        g_music->started();
+    } else if (AudioPlayerGetSendStatus() == 1) {
+        p->idle = 0;
+        AudioPlayerSendStatusClear();
+        if (refill(p, 0)) {
+            goto failed;
+        }
+        if (p->silent >= VOICE_TAIL_BUFFERS) {
+            stop_music(p);
+            g_music->ended(0);
+        }
+    } else if (++p->idle >= 200) {
+        goto failed;
+    }
+    return;
+
+failed:
+    stop_music(p);
+    g_music->ended(1);
+}
+
 static void voice_task(void *arg)
 {
+    player_t music = {0};
+    int applied = -1;
     (void)arg;
-
-    while (g_task_running) {
-        int vid = g_pending_voice;
-        if (vid >= 0) {
-            g_pending_voice = -1;
-            play_clip_blocking(vid);
+    int opened = AudioInit() == AUDIO_RET_OK && AudioPlayerOpen() == AUDIO_RET_OK;
+    (void)voice_drv_lock();
+    g_ready = opened && g_running;
+    while (g_running && opened) {
+        int id = g_alarm >= 0 ? g_alarm : g_prompt;
+        int volume = id >= 0 && g_music ? APP_VOICE_SPK_VOL : g_volume;
+        if (id >= 0) {
+            stop_music(&music);
+        }
+        if (volume != applied) {
+            voice_drv_unlock();
+            if (AudioSPKvolSet(volume) == AUDIO_RET_OK) {
+                applied = volume;
+            } else {
+                osDelay(5);
+            }
+            (void)voice_drv_lock();
+            continue; /* Recheck commands delivered during I2C. */
+        }
+        if (id >= 0) {
+            if (g_alarm >= 0) {
+                g_alarm = -1;
+            } else {
+                g_prompt = -1;
+            }
+            voice_drv_unlock();
+            play_clip_blocking(id);
+            (void)voice_drv_lock();
+            if (g_music && g_alarm < 0 && g_prompt < 0) {
+                g_music->prompt(0);
+            }
         } else {
-            osDelay(20);
+            music_step(&music);
+            voice_drv_unlock();
+            osDelay(5);
+            (void)voice_drv_lock();
         }
     }
+    g_ready = 0;
+    voice_drv_unlock();
+    if (opened) {
+        stop_music(&music);
+        (void)AudioPlayerClose();
+    } else {
+        printf(LOG_TAG " audio init/open failed\r\n");
+    }
+    (void)voice_drv_lock();
+    g_alive = 0;
+    g_running = 0;
+    voice_drv_unlock();
 }
 
 int voice_drv_init(void)
 {
-    osThreadAttr_t attr;
-    int ret;
-
-    if (g_ready) {
-        return 0;
+    /* Init/deinit are serialized by the application lifecycle. */
+    if (!g_lock) {
+        g_lock = osMutexNew(NULL);
     }
-
-    ret = AudioInit();
-    if (ret != AUDIO_RET_OK) {
-        printf("%s AudioInit(WM8978 0x1A) failed ret=%d\r\n", LOG_TAG, ret);
+    if (voice_drv_lock()) {
         return -1;
     }
-
-    /* MX_I2S2_Init() 默认即为 16000Hz，与 VOICE_SAMPLE_RATE 一致，无需调 AudioSetSamplerate */
-    (void)AudioSPKvolSet(APP_VOICE_SPK_VOL);
-
-    ret = AudioPlayerOpen();
-    if (ret != AUDIO_RET_OK) {
-        printf("%s AudioPlayerOpen failed ret=%d\r\n", LOG_TAG, ret);
-        return -1;
+    if (g_alive) {
+        int ready = g_ready;
+        voice_drv_unlock();
+        return ready ? 0 : -1;
     }
-
-    memset(&attr, 0, sizeof(attr));
-    attr.name = "coldchain_voice";
-    attr.stack_size = VOICE_TASK_STACK;
-    attr.priority = osPriorityNormal;
-
-    g_task_running = 1;
-    g_voice_tid = osThreadNew(voice_task, NULL, &attr);
-    if (g_voice_tid == NULL) {
-        g_task_running = 0;
-        (void)AudioPlayerClose();
-        printf("%s osThreadNew(voice) failed\r\n", LOG_TAG);
-        return -1;
+    const osThreadAttr_t attr = {
+        .name = "coldchain_voice", .stack_size = VOICE_TASK_STACK, .priority = osPriorityNormal
+    };
+    g_volume = APP_VOICE_SPK_VOL;
+    g_running = g_alive = 1;
+    if (!osThreadNew(voice_task, NULL, &attr)) {
+        g_running = g_alive = 0;
     }
-
-    g_ready = 1;
-    printf("%s init ok: wm8978=1 rate=%dHz vol=%d clips=%d\r\n",
-           LOG_TAG, VOICE_SAMPLE_RATE, APP_VOICE_SPK_VOL, VOICE_COUNT);
-    return 0;
+    for (int i = 0; g_alive && !g_ready && i < 80; ++i) {
+        voice_drv_unlock();
+        osDelay(1);
+        (void)voice_drv_lock();
+    }
+    int ready = g_ready;
+    if (!ready) {
+        g_running = 0;
+    }
+    voice_drv_unlock();
+    return ready ? 0 : -1;
 }
 
 void voice_drv_deinit(void)
 {
-    g_task_running = 0;
-    g_pending_voice = -1;
-    if (g_ready) {
-        g_ready = 0;
-        (void)AudioPlayerStop();
-        (void)AudioPlayerClose();
+    if (voice_drv_lock()) {
+        return;
     }
+    g_running = g_ready = 0;
+    g_prompt = g_alarm = -1;
+    /* Vendor close itself delays 100 ticks. Never reopen over a live owner. */
+    for (int i = 0; g_alive && i < 100; ++i) {
+        voice_drv_unlock();
+        osDelay(5);
+        (void)voice_drv_lock();
+    }
+    voice_drv_unlock();
 }
 
 int voice_drv_is_ready(void)
 {
-    return g_ready ? 1 : 0;
+    if (voice_drv_lock()) {
+        return 0;
+    }
+    int ready = g_ready;
+    voice_drv_unlock();
+    return ready;
 }
 
 int voice_drv_play(int voice_id)
 {
-    if (!g_ready || voice_id < 0 || voice_id >= VOICE_COUNT) {
+    if (voice_id < 0 || voice_id >= VOICE_COUNT || voice_drv_lock()) {
         return -1;
     }
-    g_pending_voice = voice_id;
+    if (!g_ready) {
+        voice_drv_unlock();
+        return -1;
+    }
+    if (is_alarm(voice_id)) {
+        g_alarm = voice_id;
+    } else {
+        g_prompt = voice_id;
+    }
+    if (g_music) {
+        g_music->prompt(1);
+    }
+    voice_drv_unlock();
     return 0;
+}
+
+void voice_drv_set_vol_locked(int vol)
+{
+    g_volume = vol < 0 ? 0 : (vol > 100 ? 100 : vol);
 }
 
 int voice_drv_set_vol(int vol)
 {
-    if (vol < 0) {
-        vol = 0;
-    } else if (vol > 100) {
-        vol = 100;
-    }
-    if (!g_ready) {
+    if (voice_drv_lock()) {
         return -1;
     }
-    return AudioSPKvolSet(vol);
+    int ready = g_ready;
+    if (ready) {
+        voice_drv_set_vol_locked(vol);
+    }
+    voice_drv_unlock();
+    return ready ? 0 : -1;
+}
+
+int voice_drv_volume(void)
+{
+    if (voice_drv_lock()) {
+        return 0;
+    }
+    int volume = g_volume;
+    voice_drv_unlock();
+    return volume;
 }

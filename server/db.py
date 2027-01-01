@@ -4,9 +4,13 @@
 表：
   - telemetry  : 设备上报的遥测数据（温湿度、倾角、合加速度、锁状态、报警类型、蜂鸣器）
   - alarm_logs : 报警触发、NFC 签收解锁、远程解锁、重新布防、远程控制记录
+  - commands   : 每个应用命令 ID 的最新状态
+  - audit_log  : 控制、流请求与设备回执历史
 """
 from __future__ import annotations
 
+import json
+import logging
 import os
 import sqlite3
 import threading
@@ -31,6 +35,9 @@ TELEMETRY_COLUMNS = (
     "buzzer_on",
 )
 ALARM_COLUMNS = ("id", "ts", "kind", "lock_state", "alarm_type", "message")
+COMMAND_STATUS = {
+    0: "accepted", 1: "applied", 2: "rejected", 3: "expired", 4: "timeout", 5: "duplicate",
+}
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS telemetry (
@@ -60,6 +67,17 @@ CREATE TABLE IF NOT EXISTS alarm_logs (
 );
 CREATE INDEX IF NOT EXISTS idx_alarm_logs_ts ON alarm_logs (ts);
 CREATE INDEX IF NOT EXISTS idx_alarm_logs_kind ON alarm_logs (kind);
+
+CREATE TABLE IF NOT EXISTS commands (
+    cmd_id TEXT PRIMARY KEY, request_id TEXT, device TEXT, payload TEXT,
+    status TEXT, reason INTEGER, created_ts REAL, updated_ts REAL
+);
+CREATE INDEX IF NOT EXISTS idx_commands_created ON commands (created_ts);
+
+CREATE TABLE IF NOT EXISTS audit_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL, ip TEXT,
+    action TEXT, cmd_id TEXT, result TEXT
+);
 """
 
 
@@ -178,6 +196,65 @@ class Database:
             "message": values[4],
         }
 
+    # ------------------------------------------------------------ 命令与审计
+    def upsert_command(self, cmd_id: str, request_id: str, device: str, payload_json: str | dict[str, Any],
+                       status: str, reason: Optional[int], ts: float) -> dict[str, Any]:
+        """原子推进状态，不改原请求及动作。重复或乱序回执仅保留在审计历史。"""
+        if status not in ("pending", "failed") and status not in COMMAND_STATUS.values():
+            raise ValueError(f"未知命令状态: {status}")
+        if isinstance(payload_json, dict):
+            payload_json = json.dumps(payload_json, ensure_ascii=False, separators=(",", ":"))
+        with self._lock, closing(self._connect()) as conn, conn:
+            if status == "failed":
+                conn.execute(
+                    "UPDATE commands SET status='failed',reason=NULL,updated_ts=?"
+                    " WHERE cmd_id=? AND status='pending'", (ts, cmd_id),
+                )
+            else:
+                # 首次设备回执可取代云端占位（即使丢了 applied 只收到 timeout）。
+                # 已有设备终态时，仅允许原 applied 被其租约 timeout 事件推进。
+                conn.execute(
+                    """INSERT INTO commands (cmd_id,request_id,device,payload,status,reason,created_ts,updated_ts)
+                       VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(cmd_id) DO UPDATE SET
+                           status=excluded.status,reason=excluded.reason,updated_ts=excluded.updated_ts
+                       WHERE (commands.status IN ('pending','failed') AND excluded.status NOT IN ('pending','duplicate'))
+                          OR (commands.status='accepted' AND excluded.status IN ('applied','rejected','expired'))
+                          OR (commands.status='applied' AND excluded.status='timeout')""",
+                    (cmd_id, request_id, device, payload_json, status, reason, ts, ts),
+                )
+            row = conn.execute("SELECT * FROM commands WHERE cmd_id=?", (cmd_id,)).fetchone()
+            if row is None:
+                raise ValueError("写入 failed 前必须登记 pending")
+            return _command_dict(row)
+
+    def update_command_status(self, cmd_id: str, status: str, reason: Optional[int], ts: float) -> dict[str, Any]:
+        """允许未知 ID 首次上报，duplicate 仅在首次时建行。"""
+        return self.upsert_command(cmd_id, "", "", "{}", status, reason, ts)
+
+    def get_command(self, cmd_id: str) -> Optional[dict[str, Any]]:
+        with self._lock, closing(self._connect()) as conn:
+            row = conn.execute("SELECT * FROM commands WHERE cmd_id=?", (cmd_id,)).fetchone()
+        return _command_dict(row) if row else None
+
+    def list_commands(self, limit: int = 50) -> list[dict[str, Any]]:
+        with self._lock, closing(self._connect()) as conn:
+            rows = conn.execute("SELECT * FROM commands ORDER BY created_ts DESC, rowid DESC LIMIT ?",
+                                (max(1, min(500, int(limit))),)).fetchall()
+        return [_command_dict(row) for row in rows]
+
+    def insert_audit(self, ts: float, ip: str, action: str, cmd_id: str, result: str) -> None:
+        try:
+            with self._lock, closing(self._connect()) as conn, conn:
+                conn.execute("INSERT INTO audit_log (ts,ip,action,cmd_id,result) VALUES (?,?,?,?,?)",
+                             (ts, ip, action, cmd_id, result))
+        except (sqlite3.Error, OSError):
+            logging.getLogger(__name__).exception("写入审计记录失败")
+
+    def list_audit(self, limit: int = 100) -> list[dict[str, Any]]:
+        with self._lock, closing(self._connect()) as conn:
+            rows = conn.execute("SELECT * FROM audit_log ORDER BY id DESC LIMIT ?", (max(1, int(limit)),))
+            return [dict(row) for row in rows]
+
     # ------------------------------------------------------------------ 查询
     def query_history(self, limit: int = 50) -> list[dict[str, Any]]:
         """最近 limit 条遥测，按时间升序（旧 -> 新）。"""
@@ -225,6 +302,12 @@ class Database:
 
 
 # ---------------------------------------------------------------------- 工具
+def _command_dict(row: sqlite3.Row) -> dict[str, Any]:
+    item = dict(row)
+    item["payload"] = json.loads(item["payload"] or "{}")
+    return item
+
+
 def _opt_float(value: Any) -> Optional[float]:
     if value is None or isinstance(value, bool):
         return None
@@ -285,7 +368,6 @@ def _alarm_dict(row: sqlite3.Row) -> dict[str, Any]:
 
 
 if __name__ == "__main__":  # 简单自测
-    import json
     import tempfile
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td:

@@ -15,7 +15,9 @@
 #ifndef APP_MONITOR_H
 #define APP_MONITOR_H
 
+#include <stddef.h>
 #include <stdint.h>
+#include "cmd_meta.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -44,7 +46,13 @@ typedef struct {
     int lock_state;       /* 0 ARMED / 1 ALARM / 2 UNLOCKED */
     int alarm_type;       /* 0 无 / 1 温度 / 2 湿度 / 3 倾倒 / 4 撞击 */
     int buzzer_on;        /* 0 静音 / 1 鸣叫 */
+    uint32_t boot_id, state_version;
+    int led_state, fan_state, manual_active;
+    int music_state;
+    char music_track_id[CMD_ID_MAX_LEN + 1];
+    int music_volume;
     /* 以下为本地调试/OLED 用扩展字段，不上报 */
+    int temp_valid, accel_valid;
     double pitch;
     double roll;
     double ax;
@@ -72,7 +80,30 @@ void app_monitor_task(void *arg);
 void app_monitor_get_telemetry(app_telemetry_t *out);
 void app_monitor_get_thresholds(app_thresholds_t *out);
 
-/* 云端命令（线程安全，返回 0 表示已受理，负值表示参数非法） */
+/* 所有任务使用同一单调时基。MQTT 收包时即记录，不以解析时间代替。 */
+uint32_t app_monitor_now_ms(void);
+int app_monitor_submit_cmd(const cmd_meta_t *cmd); /* 深拷贝，满/停机返回负值 */
+
+/* One publisher. Event tickets and state/sample generations are independent.
+ * Confirm exactly the immutable snapshot that was published successfully. */
+typedef struct {
+    app_telemetry_t tel;
+    cmd_ack_t ack;
+    uint32_t ticket, generation, sample_id;
+    int changed, has_sample;
+} app_post_t;
+int app_monitor_peek_post(app_post_t *out); /* 1: FIFO event; 0: current state */
+void app_monitor_peek_state(app_post_t *out, int resync); /* reconnect discards cached sample */
+void app_monitor_post_sent(const app_post_t *post);
+int app_monitor_format_post(char *buf, size_t cap, uint32_t id, const app_post_t *post);
+
+/* KEY1 先请求让出网络；MQTT 在建链前占用、断开后释放。 */
+int app_monitor_mqtt_begin(void);
+int app_monitor_mqtt_pause_requested(void);
+void app_monitor_mqtt_end(void);
+int app_monitor_mqtt_idle(void); /* 0: shutdown pending; do not release resources */
+
+/* 兼容单字段入口：0 仅表示已入队。 */
 int app_monitor_cmd_lock(int cmd_lock_state);   /* 0 重新布防 / 2 远程解锁 */
 int app_monitor_cmd_buzzer(int cmd_buzzer);     /* 0 消音 / 1 测试鸣叫 */
 int app_monitor_set_temp_min(double v);
