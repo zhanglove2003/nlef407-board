@@ -36,6 +36,5 @@
 
 ## 代码仓库
 
-- 本地 Git 仓库已初始化（分支 `main`，首次提交 `bbaccca`）；GitHub 私有仓库：https://github.com/zhanglove2003/nlef407-board 。
-- 远程推送待确认：`gh` 已登录、代理可用，但当前环境的 Git 凭据助手无法创建管道，尚未推送。
-- 已排除入库：`资料/`、`tools/flash/`、`board-workspace/specs/原始资料/` 的 pdf/docx/xlsx、`firmware/device_triples.h`、`cloud/aliyun_env.json`、`server/venv/`、`tools/toolchain/` 下的本机工具链、`out/` 与 `build_output/`。
+- GitHub（私有）：https://github.com/zhanglove2003/nlef407-board；分支 `main`；首次提交 `bbaccca`。
+- 已排除入库：`资料/`、`tools/flash/`、`board-workspace/specs/原始资料/` 的 PDF、DOCX 和 XLSX、`firmware/device_triples.h`、`cloud/aliyun_env.json`、`server/venv/`、`tools/toolchain/arm-none-eabi-gcc/`、`tools/toolchain/out/`、`tools/toolchain/build_output/`。
