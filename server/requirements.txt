@@ -1,0 +1,13 @@
+fastapi>=0.110
+uvicorn>=0.29
+websockets>=12.0
+pydantic>=2.6
+# 阿里云 AMQP 服务端订阅消费端（可选）：
+#   qpid-proton 在部分 Windows / Python 3.12 环境可能没有预编译 wheel 且需要 C 编译工具链，
+#   装不上时 pip 会跳过（见下方注释），后端会自动检测 PROTON_AVAILABLE=False：
+#   - 有云凭据但缺少 qpid-proton -> 自动回退 simulator 模式，/api/health 中 simulator=true；
+#   - SIMULATOR=1 时完全不依赖 qpid-proton。
+#   能装上时（Linux 服务器 / 有编译器的 Windows / 有对应 wheel 的 Python 版本）会自动启用真实 AMQP 消费。
+qpid-proton>=0.37 ; platform_system != "Windows"
+# Windows 下如需真实 AMQP 接入请手动尝试（失败不影响 simulator 与 OpenAPI 下发）：
+# qpid-proton>=0.37

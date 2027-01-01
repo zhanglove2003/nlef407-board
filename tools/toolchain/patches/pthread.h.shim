@@ -1,0 +1,58 @@
+/*
+ * Minimal pthread.h shim for the LiteOS-M litebus adapter & kal/posix build.
+ * The LiteOS-M newlib port already defines pthread types in
+ * kernel/liteos_m/kal/libc/newlib/porting/include/sys/_pthreadtypes.h,
+ * and third_party/musl/porting/liteos_m/kernel/include/pthread.h defines the
+ * constants below (not on the default newlib include path).
+ */
+#ifndef LITEBUS_PTHREAD_SHIM_H
+#define LITEBUS_PTHREAD_SHIM_H
+
+#include <sys/types.h>
+#include <sys/_pthreadtypes.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#ifndef PTHREAD_CREATE_JOINABLE
+#define PTHREAD_CREATE_JOINABLE 0
+#endif
+#ifndef PTHREAD_CREATE_DETACHED
+#define PTHREAD_CREATE_DETACHED 1
+#endif
+#ifndef PTHREAD_CANCEL_ENABLE
+#define PTHREAD_CANCEL_ENABLE 0
+#endif
+#ifndef PTHREAD_CANCEL_DISABLE
+#define PTHREAD_CANCEL_DISABLE 1
+#endif
+#ifndef PTHREAD_CANCEL_MASKED
+#define PTHREAD_CANCEL_MASKED 2
+#endif
+#ifndef PTHREAD_CANCEL_DEFERRED
+#define PTHREAD_CANCEL_DEFERRED 0
+#endif
+#ifndef PTHREAD_CANCEL_ASYNCHRONOUS
+#define PTHREAD_CANCEL_ASYNCHRONOUS 1
+#endif
+#ifndef PTHREAD_CANCELED
+#define PTHREAD_CANCELED ((void *)-1)
+#endif
+
+int pthread_create(pthread_t *thread, const pthread_attr_t *attr,
+                   void *(*start)(void *), void *arg);
+void pthread_exit(void *retval);
+int pthread_detach(pthread_t thread);
+pthread_t pthread_self(void);
+int pthread_setcancelstate(int state, int *oldstate);
+int pthread_setcanceltype(int type, int *oldtype);
+int pthread_mutex_init(pthread_mutex_t *mutex, const pthread_mutexattr_t *attr);
+int pthread_mutex_lock(pthread_mutex_t *mutex);
+int pthread_mutex_unlock(pthread_mutex_t *mutex);
+int pthread_mutex_destroy(pthread_mutex_t *mutex);
+
+#ifdef __cplusplus
+}
+#endif
+#endif

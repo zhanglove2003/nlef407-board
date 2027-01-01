@@ -1,0 +1,10 @@
+--- /root/ohos/uart.h.orig	2026-12-28 10:09:13.408375777 +0800
++++ device/board/newland/nlef407/liteos_m/drivers/shell_adapter/include/uart.h	2026-12-28 10:09:13.425962886 +0800
+@@ -4,6 +4,7 @@
+ #include "los_event.h"
+ #include "los_compiler.h"
+ #include <stdio.h>
++#include <stdint.h>
+ 
+ extern uint8_t UartGetc(VOID);
+ void ShellUartInit(void);

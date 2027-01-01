@@ -1,0 +1,10 @@
+--- /root/ohos/wifi_sta_app.h.orig	2026-12-28 09:59:16.251502295 +0800
++++ device/board/newland/nlef407/liteos_m/drivers/lwip_adapter/include/wifi_sta/wifi_sta_app.h	2026-12-28 09:59:16.253008694 +0800
+@@ -16,6 +16,6 @@
+ void WifiStaTaskCreate(net_state_callBack callback);
+ 
+ int WifiStaConnect(char *ssid, char *pwd, uint16_t timeOutMs);
+-int WifiStaDisconnect(voids);
++int WifiStaDisconnect(void);
+ 
+ #endif

@@ -1,0 +1,30 @@
+     12 hiview_log.h: No such file or directory
+     11 option.h:59:45: error: ‘uint32_t’ has not been declared
+     11 option.h:59:28: error: ‘uint32_t’ has not been declared
+     10 token.h:34:5: error: ‘uint64_t’ does not name a type
+      8 ast.h:99:21: error: ‘uint32_t’ has not been declared
+      8 ast.h:97:18: error: ‘uint32_t’ has not been declared
+      8 ast.h:81:64: error: ‘uint32_t’ has not been declared
+      8 ast.h:57:40: error: ‘uint32_t’ has not been declared
+      8 ast.h:55:55: error: ‘uint64_t’ has not been declared
+      8 ast.h:55:40: error: ‘uint32_t’ has not been declared
+      8 ast.h:53:40: error: ‘uint32_t’ has not been declared
+      8 ast.h:51:55: error: ‘uint64_t’ has not been declared
+      8 ast.h:51:40: error: ‘uint32_t’ has not been declared
+      8 ast.h:49:9: error: ‘uint32_t’ has not been declared
+      8 ast.h:48:55: error: ‘uint64_t’ has not been declared
+      8 ast.h:48:40: error: ‘uint32_t’ has not been declared
+      8 ast.h:388:21: error: ‘ret’ was not declared in this scope [-Wtemplate-body]
+      8 ast.h:386:17: error: ‘uint32_t’ was not declared in this scope [-Wtemplate-body]
+      8 ast.h:274:5: error: ‘uint32_t’ does not name a type
+      8 ast.h:273:5: error: ‘uint32_t’ does not name a type
+      8 ast.h:270:5: error: ‘uint16_t’ does not name a type
+      8 ast.h:268:5: error: ‘uint16_t’ does not name a type
+      8 ast.h:245:5: error: ‘uint32_t’ does not name a type
+      8 ast.h:241:20: error: ‘uint32_t’ has not been declared
+      8 ast.h:239:5: error: ‘uint32_t’ does not name a type
+      8 ast.h:209:5: error: ‘uint32_t’ does not name a type
+      8 ast.h:208:5: error: ‘uint32_t’ does not name a type
+      8 ast.h:207:5: error: ‘uint32_t’ does not name a type
+      8 ast.h:206:5: error: ‘uint32_t’ does not name a type
+      8 ast.h:196:29: error: ‘uint32_t’ has not been declared

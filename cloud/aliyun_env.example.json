@@ -1,0 +1,15 @@
+{
+  "productKey": "",
+  "deviceName": "",
+  "deviceSecret": "",
+  "regionId": "cn-shanghai",
+  "accessKeyId": "",
+  "accessKeySecret": "",
+  "iotInstanceId": "",
+  "uid": "",
+  "amqpHost": "",
+  "amqpPort": 5671,
+  "consumerGroupId": "",
+  "clientId": "",
+  "queueName": ""
+}

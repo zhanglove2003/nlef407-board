@@ -1,0 +1,167 @@
+[93m[OHOS WARNING][0m Failed to find ccache, ccache disabled.
+[93m[OHOS WARNING][0m The target_cpu needs to be specified, default target_cpu=arm
+[OHOS INFO] generated build prop info to /home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/build.prop
+[OHOS INFO] generated build config info to /home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/build_config.json
+[OHOS INFO] generated product parts info to /home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/parts.json
+[OHOS INFO] generated parts config info to /home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/parts_config.json
+[OHOS INFO] generated build gnargs prop info to /home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/build_gnargs.prop
+[OHOS INFO] generated features info to /home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/features.json
+[OHOS INFO] generated syscap info to /home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/syscap.json
+[OHOS INFO] generated exclusion modules info to /home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/exclusion_modules.json
+[OHOS INFO] generated platforms build info to /home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/platforms.build
+[OHOS INFO] generated subsystem config info to /home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/subsystem_config.json
+[OHOS INFO] generated system capability info to /home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/systemcapability.json
+[OHOS INFO] generated compile_standard_whitelist info to /home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/compile_standard_whitelist.json
+[OHOS INFO] Checking all build args...
+[OHOS INFO] subsytem config scan completed
+[OHOS INFO] subsytem config scan completed
+[OHOS INFO] generate all parts of platforms info to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/platforms_info/all_parts.json'
+[OHOS INFO] generate toolchain to variant of platforms info to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/platforms_info/toolchain_to_variant.json'
+[OHOS INFO] generate all parts build gn file to '/home/snow/oh_build/openharmony-v4.0-release//out/nlef407/nlef407/build_configs'
+[OHOS INFO] generate parts info to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/parts_info/parts_info.json'
+[OHOS INFO] generate part-subsystem of parts-info to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/parts_info/part_subsystem.json'
+[OHOS INFO] generate ubsystem-parts of parts-info to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/parts_info/subsystem_parts.json'
+[OHOS INFO] generate mini adapter info to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/mini_adapter/'
+[OHOS INFO] generate parts variants info to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/parts_info/parts_variants.json'
+[OHOS INFO] generate parts inner kits info to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/parts_info/inner_kits_info.json'
+[OHOS INFO] generate parts targets info to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/parts_info/parts_targets.json'
+[OHOS INFO] generate phony targets info to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/parts_info/phony_target.json'
+[OHOS INFO] generate parts path info to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/parts_info/parts_path_info.json'
+[OHOS INFO] generate path to parts to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/parts_info/path_to_parts.json'
+[OHOS INFO] generate hisysevent info to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/parts_info/hisysevent_configs.json'
+[OHOS INFO] generate parts modules info to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/parts_info/parts_modules_info.json'
+[OHOS INFO] generate parts deps info to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/parts_info/parts_deps.json'
+[OHOS INFO] all parts scan completed
+[OHOS INFO] Loading configuration file...
+[OHOS INFO] loader args:['platforms_config_file="/home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/platforms.build"', 'subsystem_config_file="/home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/subsystem_config.json"', 'example_subsystem_file=""', 'exclusion_modules_config_file="/home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/exclusion_modules.json"', 'source_root_dir="/home/snow/oh_build/openharmony-v4.0-release/"', 'gn_root_out_dir="out/nlef407/nlef407"', 'build_platform_name=phone', 'build_xts=False', 'load_test_config=True', 'target_os=ohos', 'target_cpu=arm', 'os_level=mini', "ignore_api_check=['xts', 'common', 'developertest']", 'scalable_build=False', 'skip_partlist_check=False']
+[OHOS INFO] Checking parts config...
+[OHOS INFO] generated subsystem build config to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/subsystem_info/subsystem_build_config.json'
+[OHOS INFO] generated src subsystem info to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/subsystem_info/src_subsystem_info.json'
+[OHOS INFO] generated no src subsystem info to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/subsystem_info/no_src_subsystem_info.json'
+[OHOS INFO] generate target platform parts to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/target_platforms_parts.json'
+[OHOS INFO] generated system capabilities to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/phone_system_capabilities.json'
+[OHOS INFO] generated platform zframework stub to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/subsystem_info/phone-stub/zframework_stub_exists.gni'
+[OHOS INFO] generated platforms parts by src to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/platforms_parts_by_src.json'
+[OHOS INFO] generate part list gni file to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/parts_list.gni'
+[OHOS INFO] generate inner kits gni file to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/inner_kits_list.gni'
+[OHOS INFO] generate system list gni file to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/system_kits_list.gni'
+[OHOS INFO] generate parts test gni file to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/parts_test_list.gni'
+[OHOS INFO] generate build gn file to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/BUILD.gn'
+[OHOS INFO] generate phony target build file to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/phony_targets/BUILD.gn'
+[OHOS INFO] generate required parts targets to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/required_parts_targets.json'
+[OHOS INFO] generate build targets list file to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/required_parts_targets_list.json'
+[OHOS INFO] generated parts src flag to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/subsystem_info/parts_src_flag.json'
+[OHOS INFO] generate auto install part to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/auto_install_parts.json'
+[OHOS INFO] generate platforms list to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/platforms_list.gni'
+[OHOS INFO] generate part different info to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/parts_different_info.json'
+[OHOS INFO] generate infos for testfwk to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/infos_for_testfwk.json'
+[OHOS INFO] Checking all product features...
+[OHOS INFO] generate syscap info file to '/home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/system/etc/SystemCapability.json'
+[OHOS INFO] generate syscap info with part name list to '/home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/system/etc/syscap.json'
+[OHOS INFO] generate target syscap for init list to '/home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/system/etc/param/syscap.para'
+[OHOS INFO] Excuting gn command: /home/snow/oh_build/openharmony-v4.0-release/prebuilts/build-tools/linux-x86/bin/gn gen --args="product_name=\"nlef407\" product_path=\"/home/snow/oh_build/openharmony-v4.0-release/vendor/newland/nlef407\" product_config_path=\"/home/snow/oh_build/openharmony-v4.0-release/vendor/newland/nlef407\" device_name=\"nlef407\" device_path=\"/home/snow/oh_build/openharmony-v4.0-release/device/board/newland/nlef407/liteos_m\" device_company=\"newland\" device_config_path=\"/home/snow/oh_build/openharmony-v4.0-release/device/board/newland/nlef407/liteos_m\" is_mini_system=true ohos_kernel_type=\"liteos_m\" ohos_build_compiler_specified=\"gcc\" ohos_build_time=1798394701826 ohos_build_datetime=\"2026-12-28 10:05:01\" ohos_kernel_liteos_m_lwip_path=\"//device/board/newland/nlef407/liteos_m/drivers/lwip_adapter\" utils_lite_feature_file=true enable_ohos_startup_init_feature_begetctl_liteos=true huks_enable_log=false disable_huks_binary=false disable_authenticate=false huks_use_lite_storage=true huks_use_hardware_root_key=true huks_config_file=\"hks_config_lite.h\" ohos_security_huks_mbedtls_porting_path=\"//device/board/newland/nlef407/liteos_m/drivers/mbedtls\" huks_dependency_mbedtls_path=\"//device/board/newland/nlef407/liteos_m/drivers/mbedtls:mbedtls_static\" ohos_build_type=\"debug\" device_type=\"default\" build_variant=\"root\"" /home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407 --script-executable=/home/snow/oh_build/hbvenv/bin/python
+[OHOS INFO] root_out_dir=//out/nlef407/nlef407
+[OHOS INFO] root_build_dir=//out/nlef407/nlef407
+[OHOS INFO] root_gen_dir=//out/nlef407/nlef407/gen
+[OHOS INFO] current_toolchain=//build/lite/toolchain:arm-none-eabi-gcc
+[OHOS INFO] host_toolchain=//build/toolchain/linux:clang_x64
+[OHOS INFO] ohos_build_compiler: gcc
+[OHOS INFO] ohos_kernel_type: liteos_m
+[OHOS INFO] liteos_config_file: /home/snow/oh_build/openharmony-v4.0-release/vendor/newland/nlef407/kernel_configs/debug.config
+[OHOS INFO] hks_config_lite.h
+[OHOS INFO] Done. Made 297 targets from 246 files in 622ms
+[OHOS INFO] Excuting ninja command: /home/snow/oh_build/openharmony-v4.0-release/prebuilts/build-tools/linux-x86/bin/ninja -w dupbuild=warn -C /home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407 images make_all make_test
+[OHOS INFO] [1/76] STAMP obj/device/board/newland/nlef407/liteos_m/platform/hdf_gpio/hdf_gpio.stamp
+[OHOS INFO] [2/76] STAMP obj/device/board/newland/nlef407/liteos_m/platform/hdf_spi/hdf_spi.stamp
+[OHOS INFO] [3/76] STAMP obj/device/board/newland/nlef407/liteos_m/platform/hdf_i2c/hdf_i2c.stamp
+[OHOS INFO] [4/76] STAMP obj/device/board/newland/nlef407/liteos_m/platform/hdf_pwm/hdf_pwm.stamp
+[OHOS INFO] [5/76] STAMP obj/device/board/newland/nlef407/liteos_m/platform/hdf_uart/hdf_uart.stamp
+[OHOS INFO] [6/76] STAMP obj/device/board/newland/nlef407/liteos_m/platform/platform.stamp
+[OHOS INFO] [7/76] gcc cross compiler obj/base/startup/init/interfaces/hals/utils/sys_param/libhal_sys_param.hal_sys_param.o
+[OHOS INFO] [8/76] AR libs/libhal_sys_param.a
+[OHOS INFO] [9/76] ACTION //base/startup/init/services/param/liteos:lite_ohos_param_to(//build/lite/toolchain:arm-none-eabi-gcc)
+[OHOS INFO] [10/75] gcc cross compiler obj/vendor/newland/nlef407/hals/utils/sys_param/libhal_sysparam.hal_sys_param.o
+[OHOS INFO] [11/75] AR libs/libhal_sysparam.a
+[OHOS INFO] [12/75] gcc cross compiler obj/base/startup/init/services/utils/libparam_client_lite.list.o
+[OHOS INFO] [13/75] gcc cross compiler obj/device/board/newland/nlef407/liteos_m/drivers/fs/littlefs/src/littlefs.littlefs.o
+[OHOS INFO] [14/75] gcc cross compiler obj/base/startup/init/services/log/libparam_client_lite.init_commlog.o
+[OHOS INFO] [15/75] gcc cross compiler obj/base/startup/init/services/param/liteos/libparam_client_lite.param_litedac.o
+[OHOS INFO] [16/75] gcc cross compiler obj/device/board/newland/nlef407/liteos_m/drivers/fs/littlefs/src/littlefs.fs_init.o
+[OHOS INFO] [17/75] gcc cross compiler obj/base/startup/init/services/param/liteos/libparam_client_lite.param_client.o
+[OHOS INFO] [18/75] gcc cross compiler obj/base/startup/init/services/param/liteos/libparam_client_lite.param_hal.o
+[OHOS INFO] [19/75] gcc cross compiler obj/base/startup/init/services/param/liteos/libparam_client_lite.param_service.o
+[OHOS INFO] [20/75] STAMP obj/device/board/newland/nlef407/liteos_m/drivers/fs/littlefs/littlefs.stamp
+[OHOS INFO] [21/75] STAMP obj/device/board/newland/nlef407/liteos_m/drivers/fs/fs.stamp
+[OHOS INFO] [22/75] gcc cross compiler obj/base/startup/init/services/param/base/libparam_client_lite.param_comm.o
+[OHOS INFO] [23/75] STAMP obj/device/board/newland/nlef407/liteos_m/drivers/drivers.stamp
+[OHOS INFO] [24/75] ACTION //base/security/huks/interfaces/inner_api/huks_lite:huks_3.0_sdk__check(//build/lite/toolchain:arm-none-eabi-gcc)
+[OHOS INFO] [0/0] WARNING:deps validation part_name: 'common', target: '//base/security/huks/interfaces/inner_api/huks_lite:huks_3.0_sdk', dep: '//device/board/newland/nlef407/liteos_m/drivers/mbedtls:mbedtls_static' failed!!!
+[OHOS INFO] [0/0] WARNING:deps validation part_name: 'common', target: '//base/security/huks/interfaces/inner_api/huks_lite:huks_3.0_sdk', dep: '//base/hiviewdfx/hilog_lite/frameworks/mini:hilog_lite' failed!!!
+[OHOS INFO] [25/75] gcc cross compiler obj/base/startup/init/services/param/manager/libparam_client_lite.param_persist.o
+[OHOS INFO] [26/75] STAMP obj/device/board/newland/nlef407/liteos_m/liteos_m.stamp
+[OHOS INFO] [27/75] STAMP obj/base/security/huks/interfaces/inner_api/huks_lite/huks_3.0_sdk__check.stamp
+[OHOS INFO] [28/75] STAMP obj/device/board/newland/nlef407/nlef407.stamp
+[OHOS INFO] [29/75] gcc cross compiler obj/base/startup/init/services/utils/libparam_client_lite.init_hashmap.o
+[OHOS INFO] [30/75] STAMP obj/base/security/huks/interfaces/inner_api/huks_lite/huks_3.0_sdk.inputdeps.stamp
+[OHOS INFO] [31/75] STAMP obj/device/board/newland/newland.stamp
+[OHOS INFO] [32/75] STAMP obj/kernel/liteos_m/modules.stamp
+[OHOS INFO] [33/75] gcc cross compiler obj/base/startup/init/services/param/liteos/libparam_client_lite.param_osadp.o
+[OHOS INFO] [34/75] AR libs/libkernel.a
+[OHOS INFO] [35/75] STAMP obj/kernel/liteos_m/kernel.stamp
+[OHOS INFO] [36/75] gcc cross compiler obj/base/startup/init/services/param/manager/libparam_client_lite.param_server.o
+[OHOS INFO] [37/75] gcc cross compiler obj/base/startup/init/services/param/base/libparam_client_lite.param_base.o
+[OHOS INFO] [38/75] gcc cross compiler obj/base/startup/init/services/param/base/libparam_client_lite.param_trie.o
+[OHOS INFO] [39/75] gcc cross compiler obj/base/startup/init/services/param/manager/libparam_client_lite.param_manager.o
+[OHOS INFO] [40/75] AR libs/libparam_client_lite.a
+[OHOS INFO] [41/75] STAMP obj/build/lite/ohos.stamp
+[OHOS INFO] [42/75] LINK obj/kernel/liteos_m/bin/liteos
+[OHOS INFO] [43/75] COPY obj/kernel/liteos_m/unstripped/bin/liteos OHOS_Image
+[OHOS INFO] [44/75] STAMP obj/kernel/liteos_m/copy_liteos.stamp
+[OHOS INFO] [45/75] ACTION //kernel/liteos_m:build_kernel_image(//build/lite/toolchain:arm-none-eabi-gcc)
+[OHOS INFO] [46/75] STAMP obj/kernel/liteos_m/build_kernel_image.stamp
+[OHOS INFO] [47/75] STAMP obj/out/nlef407/nlef407/build_configs/kernel/liteos_m/liteos_m_info.stamp
+[OHOS INFO] [48/75] ACTION //out/nlef407/nlef407/build_configs/kernel/liteos_m:liteos_m(//build/lite/toolchain:arm-none-eabi-gcc)
+[OHOS INFO] [49/75] STAMP obj/out/nlef407/nlef407/build_configs/kernel/liteos_m/liteos_m.stamp
+[OHOS INFO] [50/75] STAMP obj/build/ohos/common/generate_host_info.stamp
+[OHOS INFO] [51/75] STAMP obj/build/ohos/common/generate_src_installed_info.stamp
+[OHOS INFO] [52/75] ACTION //build/ohos/common:gen_binary_installed_info(//build/lite/toolchain:arm-none-eabi-gcc)
+[OHOS INFO] [53/75] STAMP obj/build/ohos/common/gen_binary_installed_info.stamp
+[OHOS INFO] [54/75] ACTION //build/ohos/common:merge_all_parts(//build/lite/toolchain:arm-none-eabi-gcc)
+[OHOS INFO] [55/75] STAMP obj/build/ohos/common/merge_all_parts.stamp
+[OHOS INFO] [56/75] ACTION //build/ohos/packages:phone_parts_list(//build/lite/toolchain:arm-none-eabi-gcc)
+[OHOS INFO] [57/75] STAMP obj/build/ohos/packages/phone_parts_list.stamp
+[OHOS INFO] [58/75] ACTION //build/ohos/packages:package_testcase_mlf_phone(//build/lite/toolchain:arm-none-eabi-gcc)
+[OHOS INFO] [59/75] ACTION //build/ohos/packages:package_testcase_phone(//build/lite/toolchain:arm-none-eabi-gcc)
+[OHOS INFO] [60/75] STAMP obj/build/ohos/packages/package_testcase_mlf_phone.stamp
+[OHOS INFO] [61/75] STAMP obj/build/ohos/packages/package_testcase_phone.stamp
+[OHOS INFO] [62/75] STAMP obj/build/ohos/packages/package_testcase_mlf.stamp
+[OHOS INFO] [63/75] ACTION //build/ohos/packages:gen_required_modules_phone(//build/lite/toolchain:arm-none-eabi-gcc)
+[OHOS INFO] [64/75] STAMP obj/build/ohos/packages/gen_required_modules_phone.stamp
+[OHOS INFO] [65/75] STAMP obj/build/ohos/packages/make_packages.stamp
+[OHOS INFO] [66/75] STAMP obj/build/core/gn/packages.stamp
+[OHOS INFO] [67/75] STAMP obj/build/core/gn/make_all.stamp
+[OHOS INFO] [68/75] ACTION //build/ohos/packages:copy_testfwk_required_files_phone(//build/lite/toolchain:arm-none-eabi-gcc)
+[OHOS INFO] [69/75] STAMP obj/build/ohos/packages/copy_testfwk_required_files_phone.stamp
+[OHOS INFO] [70/75] STAMP obj/build/ohos/packages/package_testcase.stamp
+[OHOS INFO] [71/75] STAMP obj/build/core/gn/make_test.stamp
+[OHOS INFO] [72/75] ACTION //build/ohos/packages:packer(//build/lite/toolchain:arm-none-eabi-gcc)
+[OHOS INFO] [73/75] STAMP obj/build/ohos/packages/packer.stamp
+[OHOS INFO] [74/75] STAMP obj/build/ohos/images/make_images.stamp
+[OHOS INFO] [75/75] STAMP obj/build/core/gn/images.stamp
+[93m[OHOS WARNING][0m Failed to find ccache, ccache disabled.
+[OHOS INFO] c targets overlap rate statistics
+[OHOS INFO] subsystem       	files NO.	percentage	builds NO.	percentage	overlap rate
+[OHOS INFO] commonlibrary   	       1	0.2%	       1	0.2%	1.00
+[OHOS INFO] hdf             	      79	12.3%	      79	12.3%	1.00
+[OHOS INFO] hiviewdfx       	      12	1.9%	      12	1.9%	1.00
+[OHOS INFO] kernel          	      70	10.9%	      70	10.9%	1.00
+[OHOS INFO] security        	      60	9.4%	      60	9.4%	1.00
+[OHOS INFO] startup         	      26	4.1%	      26	4.1%	1.00
+[OHOS INFO] systemabilitymgr	      15	2.3%	      15	2.3%	1.00
+[OHOS INFO] thirdparty      	     215	33.6%	     215	33.6%	1.00
+[OHOS INFO] 
+[OHOS INFO] c overall build overlap rate: 1.00
+[OHOS INFO] 
+[OHOS INFO] 
+[OHOS INFO]  build success
+[OHOS INFO] Cost time:  0:00:03

@@ -1,0 +1,120 @@
+[93m[OHOS WARNING][0m Failed to find ccache, ccache disabled.
+[93m[OHOS WARNING][0m The target_cpu needs to be specified, default target_cpu=arm
+[OHOS INFO] generated build prop info to /home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/build.prop
+[OHOS INFO] generated build config info to /home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/build_config.json
+[OHOS INFO] generated product parts info to /home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/parts.json
+[OHOS INFO] generated parts config info to /home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/parts_config.json
+[OHOS INFO] generated build gnargs prop info to /home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/build_gnargs.prop
+[OHOS INFO] generated features info to /home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/features.json
+[OHOS INFO] generated syscap info to /home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/syscap.json
+[OHOS INFO] generated exclusion modules info to /home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/exclusion_modules.json
+[OHOS INFO] generated platforms build info to /home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/platforms.build
+[OHOS INFO] generated subsystem config info to /home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/subsystem_config.json
+[OHOS INFO] generated system capability info to /home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/systemcapability.json
+[OHOS INFO] generated compile_standard_whitelist info to /home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/compile_standard_whitelist.json
+[OHOS INFO] Checking all build args...
+[OHOS INFO] subsytem config scan completed
+[OHOS INFO] subsytem config scan completed
+[OHOS INFO] generate all parts of platforms info to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/platforms_info/all_parts.json'
+[OHOS INFO] generate toolchain to variant of platforms info to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/platforms_info/toolchain_to_variant.json'
+[OHOS INFO] generate all parts build gn file to '/home/snow/oh_build/openharmony-v4.0-release//out/nlef407/nlef407/build_configs'
+[OHOS INFO] generate parts info to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/parts_info/parts_info.json'
+[OHOS INFO] generate part-subsystem of parts-info to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/parts_info/part_subsystem.json'
+[OHOS INFO] generate ubsystem-parts of parts-info to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/parts_info/subsystem_parts.json'
+[OHOS INFO] generate mini adapter info to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/mini_adapter/'
+[OHOS INFO] generate parts variants info to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/parts_info/parts_variants.json'
+[OHOS INFO] generate parts inner kits info to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/parts_info/inner_kits_info.json'
+[OHOS INFO] generate parts targets info to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/parts_info/parts_targets.json'
+[OHOS INFO] generate phony targets info to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/parts_info/phony_target.json'
+[OHOS INFO] generate parts path info to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/parts_info/parts_path_info.json'
+[OHOS INFO] generate path to parts to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/parts_info/path_to_parts.json'
+[OHOS INFO] generate hisysevent info to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/parts_info/hisysevent_configs.json'
+[OHOS INFO] generate parts modules info to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/parts_info/parts_modules_info.json'
+[OHOS INFO] generate parts deps info to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/parts_info/parts_deps.json'
+[OHOS INFO] all parts scan completed
+[OHOS INFO] Loading configuration file...
+[OHOS INFO] loader args:['platforms_config_file="/home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/platforms.build"', 'subsystem_config_file="/home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/subsystem_config.json"', 'example_subsystem_file=""', 'exclusion_modules_config_file="/home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/exclusion_modules.json"', 'source_root_dir="/home/snow/oh_build/openharmony-v4.0-release/"', 'gn_root_out_dir="out/nlef407/nlef407"', 'build_platform_name=phone', 'build_xts=False', 'load_test_config=True', 'target_os=ohos', 'target_cpu=arm', 'os_level=mini', "ignore_api_check=['xts', 'common', 'developertest']", 'scalable_build=False', 'skip_partlist_check=False']
+[OHOS INFO] Checking parts config...
+[OHOS INFO] generated subsystem build config to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/subsystem_info/subsystem_build_config.json'
+[OHOS INFO] generated src subsystem info to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/subsystem_info/src_subsystem_info.json'
+[OHOS INFO] generated no src subsystem info to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/subsystem_info/no_src_subsystem_info.json'
+[OHOS INFO] generate target platform parts to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/target_platforms_parts.json'
+[OHOS INFO] generated system capabilities to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/phone_system_capabilities.json'
+[OHOS INFO] generated platform zframework stub to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/subsystem_info/phone-stub/zframework_stub_exists.gni'
+[OHOS INFO] generated platforms parts by src to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/platforms_parts_by_src.json'
+[OHOS INFO] generate part list gni file to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/parts_list.gni'
+[OHOS INFO] generate inner kits gni file to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/inner_kits_list.gni'
+[OHOS INFO] generate system list gni file to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/system_kits_list.gni'
+[OHOS INFO] generate parts test gni file to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/parts_test_list.gni'
+[OHOS INFO] generate build gn file to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/BUILD.gn'
+[OHOS INFO] generate phony target build file to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/phony_targets/BUILD.gn'
+[OHOS INFO] generate required parts targets to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/required_parts_targets.json'
+[OHOS INFO] generate build targets list file to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/required_parts_targets_list.json'
+[OHOS INFO] generated parts src flag to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/subsystem_info/parts_src_flag.json'
+[OHOS INFO] generate auto install part to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/auto_install_parts.json'
+[OHOS INFO] generate platforms list to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/platforms_list.gni'
+[OHOS INFO] generate part different info to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/parts_different_info.json'
+[OHOS INFO] generate infos for testfwk to '/home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build_configs/infos_for_testfwk.json'
+[OHOS INFO] Checking all product features...
+[OHOS INFO] generate syscap info file to '/home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/system/etc/SystemCapability.json'
+[OHOS INFO] generate syscap info with part name list to '/home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/system/etc/syscap.json'
+[OHOS INFO] generate target syscap for init list to '/home/snow/oh_build/openharmony-v4.0-release/out/preloader/nlef407/system/etc/param/syscap.para'
+[OHOS INFO] Excuting gn command: /home/snow/oh_build/openharmony-v4.0-release/prebuilts/build-tools/linux-x86/bin/gn gen --args="product_name=\"nlef407\" product_path=\"/home/snow/oh_build/openharmony-v4.0-release/vendor/newland/nlef407\" product_config_path=\"/home/snow/oh_build/openharmony-v4.0-release/vendor/newland/nlef407\" device_name=\"nlef407\" device_path=\"/home/snow/oh_build/openharmony-v4.0-release/device/board/newland/nlef407/liteos_m\" device_company=\"newland\" device_config_path=\"/home/snow/oh_build/openharmony-v4.0-release/device/board/newland/nlef407/liteos_m\" is_mini_system=true ohos_kernel_type=\"liteos_m\" ohos_build_compiler_specified=\"gcc\" ohos_build_time=1798394249347 ohos_build_datetime=\"2026-12-28 09:57:29\" ohos_kernel_liteos_m_lwip_path=\"//device/board/newland/nlef407/liteos_m/drivers/lwip_adapter\" utils_lite_feature_file=true enable_ohos_startup_init_feature_begetctl_liteos=true huks_enable_log=false disable_huks_binary=false disable_authenticate=false huks_use_lite_storage=true huks_use_hardware_root_key=true huks_config_file=\"hks_config_lite.h\" ohos_security_huks_mbedtls_porting_path=\"//device/board/newland/nlef407/liteos_m/drivers/mbedtls\" huks_dependency_mbedtls_path=\"//device/board/newland/nlef407/liteos_m/drivers/mbedtls:mbedtls_static\" ohos_build_type=\"debug\" device_type=\"default\" build_variant=\"root\"" /home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407 --script-executable=/home/snow/oh_build/hbvenv/bin/python
+[OHOS INFO] root_out_dir=//out/nlef407/nlef407
+[OHOS INFO] root_build_dir=//out/nlef407/nlef407
+[OHOS INFO] root_gen_dir=//out/nlef407/nlef407/gen
+[OHOS INFO] current_toolchain=//build/lite/toolchain:arm-none-eabi-gcc
+[OHOS INFO] host_toolchain=//build/toolchain/linux:clang_x64
+[OHOS INFO] ohos_build_compiler: gcc
+[OHOS INFO] ohos_kernel_type: liteos_m
+[OHOS INFO] liteos_config_file: /home/snow/oh_build/openharmony-v4.0-release/vendor/newland/nlef407/kernel_configs/debug.config
+[OHOS INFO] hks_config_lite.h
+[OHOS INFO] ERROR at //kernel/liteos_m/liteos.gni:40:1: Script returned non-zero exit code.
+[OHOS INFO] exec_script("//build/lite/run_shell_cmd.py",
+[OHOS INFO] ^----------
+[OHOS INFO] Current dir: /home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/
+[OHOS INFO] Command: /home/snow/oh_build/hbvenv/bin/python /home/snow/oh_build/openharmony-v4.0-release/build/lite/run_shell_cmd.py env CONFIG_=LOSCFG_ KCONFIG_CONFIG_HEADER='y=true' KCONFIG_CONFIG=/home/snow/oh_build/openharmony-v4.0-release/vendor/newland/nlef407/kernel_configs/debug.config BOARD_COMPANY=newland DEVICE_PATH=/home/snow/oh_build/openharmony-v4.0-release/device/board/newland/nlef407/liteos_m srctree=/home/snow/oh_build/openharmony-v4.0-release/kernel/liteos_m genconfig --header-path /home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/config.h --file-list kconfig_files.txt --env-list kconfig_env.txt --config-out config.gni
+[OHOS INFO] Returned 127.
+[OHOS INFO] stderr:
+[OHOS INFO] 
+[OHOS INFO] env: 'genconfig': No such file or directory
+[OHOS INFO] env: use -[v]S to pass options in shebang lines
+[OHOS INFO] 
+[OHOS INFO] See //kernel/liteos_m/BUILD.gn:34:1: whence it was imported.
+[OHOS INFO] import("liteos.gni")
+[OHOS INFO] ^------------------
+[OHOS INFO] See //build/ohos/ohos_part.gni:25:16: which caused the file to be included.
+[OHOS INFO]     _deps += [ get_label_info(module_label, "label_with_toolchain") ]
+[OHOS INFO]                ^--------------------------------------------------
+[91m[OHOS ERROR][0m Traceback (most recent call last):
+[91m[OHOS ERROR][0m   File "/home/snow/oh_build/openharmony-v4.0-release/build/hb/services/gn.py", line 176, in _execute_gn_gen_cmd
+[91m[OHOS ERROR][0m     SystemUtil.exec_command(gn_gen_cmd, self.config.log_path)
+[91m[OHOS ERROR][0m   File "/home/snow/oh_build/openharmony-v4.0-release/build/hb/util/system_util.py", line 63, in exec_command
+[91m[OHOS ERROR][0m     raise OHOSException(
+[91m[OHOS ERROR][0m exceptions.ohos_exception.OHOSException: Please check build log in /home/snow/oh_build/openharmony-v4.0-release/out/nlef407/nlef407/build.log
+[91m[OHOS ERROR][0m 
+[91m[OHOS ERROR][0m During handling of the above exception, another exception occurred:
+[91m[OHOS ERROR][0m 
+[91m[OHOS ERROR][0m Traceback (most recent call last):
+[91m[OHOS ERROR][0m   File "/home/snow/oh_build/openharmony-v4.0-release/build/hb/containers/status.py", line 47, in wrapper
+[91m[OHOS ERROR][0m     return func(*args, **kwargs)
+[91m[OHOS ERROR][0m   File "/home/snow/oh_build/openharmony-v4.0-release/build/hb/services/gn.py", line 178, in _execute_gn_gen_cmd
+[91m[OHOS ERROR][0m     raise OHOSException('GN phase failed', '3000')
+[91m[OHOS ERROR][0m exceptions.ohos_exception.OHOSException: GN phase failed
+[91m[OHOS ERROR][0m 
+[91m[OHOS ERROR][0m Code:      3000
+[91m[OHOS ERROR][0m 
+[91m[OHOS ERROR][0m Reason:    GN phase failed
+[91m[OHOS ERROR][0m 
+[91m[OHOS ERROR][0m Solution:  Please check the compile log at out/{compiling product}/build.log, If you could analyze build logs. 
+[91m[OHOS ERROR][0m 		Or you can try the following steps to solve this problem:
+[91m[OHOS ERROR][0m 		  1. cd to OHOS root path
+[91m[OHOS ERROR][0m 		  2. run 'hb clean --all' or 'rm -rf out build/resources/args/*.json'.
+[91m[OHOS ERROR][0m 		  3. repo sync
+[91m[OHOS ERROR][0m 		  4. repo forall -c 'git lfs pull'
+[91m[OHOS ERROR][0m 		  5. bash build/prebuilts_download.sh
+[91m[OHOS ERROR][0m 		  6. rebuild your product or component
+[91m[OHOS ERROR][0m 
+[91m[OHOS ERROR][0m 		If you still cannot solve this problem, you could post this problem on: 
+[91m[OHOS ERROR][0m 		  https://gitee.com/openharmony/build/issues
+[91m[OHOS ERROR][0m 

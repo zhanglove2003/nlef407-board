@@ -1,0 +1,124 @@
+powershell.exe -NoProfile -Command '[Console]::OutputEncoding=[Text.Encoding]::UTF8
+$ErrorActionPreference=''Stop''
+Write-Output ("[$(Get-Date -Format o)] #1 " + ''[System.IO.Ports.SerialPort]::GetPortNames()'')
+try { [System.IO.Ports.SerialPort]::GetPortNames() | Out-String -Width 4096; "#1 exit=0" } catch { $_ | Out-String; "#1 exit=1" }
+Write-Output ("[$(Get-Date -Format o)] #2 " + ''Get-PnpDevice -Class Ports -PresentOnly | Format-List FriendlyName,Status,InstanceId'')
+try { Get-PnpDevice -Class Ports -PresentOnly | Format-List FriendlyName,Status,InstanceId | Out-String -Width 4096; "#2 exit=0" } catch { $_ | Out-String; "#2 exit=1" }
+Write-Output ("[$(Get-Date -Format o)] #3 " + ''Get-CimInstance Win32_SerialPort | Select DeviceID,Description,Status,PNPDeviceID | Format-List'')
+try { Get-CimInstance Win32_SerialPort | Select DeviceID,Description,Status,PNPDeviceID | Format-List | Out-String -Width 4096; "#3 exit=0" } catch { $_ | Out-String; "#3 exit=1" }
+Write-Output ("[$(Get-Date -Format o)] #4 " + ''Get-ItemProperty -LiteralPath HKLM:\HARDWARE\DEVICEMAP\SERIALCOMM | Format-List *'')
+try { Get-ItemProperty -LiteralPath HKLM:\HARDWARE\DEVICEMAP\SERIALCOMM | Format-List * | Out-String -Width 4096; "#4 exit=0" } catch { $_ | Out-String; "#4 exit=1" }
+Write-Output ("[$(Get-Date -Format o)] #5 " + ''Get-PnpDevice -PresentOnly | Where-Object {$_.InstanceId -like ''''USB\VID_*''''} | Select FriendlyName,Status,InstanceId | Format-List'')
+try { Get-PnpDevice -PresentOnly | Where-Object {$_.InstanceId -like ''USB\VID_*''} | Select FriendlyName,Status,InstanceId | Format-List | Out-String -Width 4096; "#5 exit=0" } catch { $_ | Out-String; "#5 exit=1" }
+Write-Output ("[$(Get-Date -Format o)] #6 " + ''Get-Process | Where-Object { $_.ProcessName -match ''''putty|teraterm|ttermpro|serial|mobaxterm|securecrt|xshell|comassistant|python'''' } | Select ProcessName,Id | Format-Table'')
+try { Get-Process | Where-Object { $_.ProcessName -match ''putty|teraterm|ttermpro|serial|mobaxterm|securecrt|xshell|comassistant|python'' } | Select ProcessName,Id | Format-Table | Out-String -Width 4096; "#6 exit=0" } catch { $_ | Out-String; "#6 exit=1" }
+"[$(Get-Date -Format o)] END"'
+[2027-01-01T17:51:20.7178973+08:00] #1 [System.IO.Ports.SerialPort]::GetPortNames()
+COM7
+
+#1 exit=0
+[2027-01-01T17:51:20.7314731+08:00] #2 Get-PnpDevice -Class Ports -PresentOnly | Format-List FriendlyName,Status,InstanceId
+Get-PnpDevice : 拒绝访问 
+At line:6 char:7
++ try { Get-PnpDevice -Class Ports -PresentOnly | Format-List FriendlyN ...
++       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : PermissionDenied: (Win32_PnPEntity:ROOT\cimv2\Win32_PnPEntity) [Get-PnpDevice], CimExcep 
+   tion
+    + FullyQualifiedErrorId : HRESULT 0x80041003,Get-PnpDevice
+ 
+
+#2 exit=1
+[2027-01-01T17:51:21.0597006+08:00] #3 Get-CimInstance Win32_SerialPort | Select DeviceID,Description,Status,PNPDeviceID | Format-List
+Get-CimInstance : 拒绝访问 
+At line:8 char:7
++ try { Get-CimInstance Win32_SerialPort | Select DeviceID,Description, ...
++       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : PermissionDenied: (root\cimv2:Win32_SerialPort:String) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041003,Microsoft.Management.Infrastructure.CimCmdlets.GetCimInstanceCommand
+ 
+
+#3 exit=1
+[2027-01-01T17:51:21.1142571+08:00] #4 Get-ItemProperty -LiteralPath HKLM:\HARDWARE\DEVICEMAP\SERIALCOMM | Format-List *
+
+
+\Device\Silabser0 : COM7
+PSPath            : Microsoft.PowerShell.Core\Registry::HKEY_LOCAL_MACHINE\HARDWARE\DEVICEMAP\SERIALCOMM
+PSParentPath      : Microsoft.PowerShell.Core\Registry::HKEY_LOCAL_MACHINE\HARDWARE\DEVICEMAP
+PSChildName       : SERIALCOMM
+PSDrive           : HKLM
+PSProvider        : Microsoft.PowerShell.Core\Registry
+
+
+
+
+#4 exit=0
+[2027-01-01T17:51:21.1398906+08:00] #5 Get-PnpDevice -PresentOnly | Where-Object {$_.InstanceId -like 'USB\VID_*'} | Select FriendlyName,Status,InstanceId | Format-List
+Get-PnpDevice : 拒绝访问 
+At line:12 char:7
++ try { Get-PnpDevice -PresentOnly | Where-Object {$_.InstanceId -like  ...
++       ~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : PermissionDenied: (Win32_PnPEntity:ROOT\cimv2\Win32_PnPEntity) [Get-PnpDevice], CimExcep 
+   tion
+    + FullyQualifiedErrorId : HRESULT 0x80041003,Get-PnpDevice
+ 
+
+#5 exit=1
+[2027-01-01T17:51:21.1565314+08:00] #6 Get-Process | Where-Object { $_.ProcessName -match 'putty|teraterm|ttermpro|serial|mobaxterm|securecrt|xshell|comassistant|python' } | Select ProcessName,Id | Format-Table
+
+#6 exit=0
+[2027-01-01T17:51:21.1620410+08:00] END
+
+
+enumeration wrapper exit=0
+[2027-01-01T09:51:43.757Z] $env:PYTHON_MANAGER_AUTOMATIC_INSTALL='false'; python.exe -B -c "import serial; print(serial.__version__, serial.Serial)"
+3.5 <class 'serial.serialwin32.Serial'>
+
+
+pyserial check exit=0
+$env:PYTHON_MANAGER_AUTOMATIC_INSTALL='false'; $env:PYTHONIOENCODING='utf-8'; python.exe -B -c 'import datetime, sys, time, serial, traceback
+def log(msg):
+    out="["+datetime.datetime.now().astimezone().isoformat()+"] "+msg
+    print(out,flush=True)
+    f.write(out+"\n"); f.flush()
+def listen(tag,seconds,tx=b""):
+    if tx:
+        n=s.write(tx); log(tag+" TX="+tx[:n].hex(" "))
+    log(tag+" LISTEN seconds="+str(seconds))
+    end=time.monotonic()+seconds; raw=bytearray()
+    while time.monotonic()<end:
+        raw.extend(s.read(max(1,s.in_waiting)))
+    log(tag+" RX bytes="+str(len(raw))+" hex="+raw.hex(" "))
+    text=raw.decode("utf-8",errors="backslashreplace")
+    log(tag+" UTF8="+repr(text))
+    if raw:
+        try: raw.decode("utf-8")
+        except UnicodeDecodeError: return "binary"
+        if any(ord(c)<32 and c not in "\r\n\t\x1b\b" for c in text): return "binary"
+    return "text" if text.strip() else ("blank" if raw else "empty")
+with open(sys.argv[1],"a",encoding="utf-8") as f:
+    s=serial.Serial(port=None,baudrate=115200,bytesize=8,parity="N",stopbits=1,timeout=.05,write_timeout=1,xonxoff=False,rtscts=False,dsrdtr=False)
+    s.port="COM7"; s.dtr=False; s.rts=False
+    try:
+        log("OPEN COM7 115200 8N1 flow=none dtr=False rts=False")
+        s.open()
+        a=listen("A",10)
+        if a=="empty":
+            b=listen("B",4,b"\r\n")
+            if b in ("blank","empty"):
+                c=listen("C1",3,b"help\r\n")
+                if c!="binary": listen("C2",3,b"e\r\n")
+    except Exception as exc:
+        log("ERROR "+repr(exc)+" winerror="+str(getattr(exc,"winerror",None))+"\n"+traceback.format_exc())
+        sys.exit(1)
+    finally:
+        if s.is_open: s.close(); log("CLOSED")' 'E:\Aiproject\鸿蒙单片机\.codex\probe\serial-probe-20270101-175059.log'; exit $LASTEXITCODE
+[2027-01-01T17:51:44.515254+08:00] OPEN COM7 115200 8N1 flow=none dtr=False rts=False
+[2027-01-01T17:51:44.583330+08:00] A LISTEN seconds=10
+[2027-01-01T17:51:54.607296+08:00] A RX bytes=0 hex=
+[2027-01-01T17:51:54.607296+08:00] A UTF8=''
+[2027-01-01T17:51:54.607296+08:00] B TX=0d 0a
+[2027-01-01T17:51:54.607296+08:00] B LISTEN seconds=4
+[2027-01-01T17:51:58.647947+08:00] B RX bytes=10 hex=0d 0a 0d 4f 48 4f 53 20 23 20
+[2027-01-01T17:51:58.647947+08:00] B UTF8='\r\n\rOHOS # '
+[2027-01-01T17:51:58.647947+08:00] CLOSED
+[2027-01-01T09:52:04.670Z] serial probe exit=0

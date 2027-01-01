@@ -1,0 +1,54 @@
+{
+  "algorithm": "CRC32C",
+  "check": {
+    "ascii": "123456789",
+    "hex": "e3069283"
+  },
+  "frames": [
+    {
+      "cmd": "HELLO",
+      "flags": 0,
+      "sid": 0,
+      "seq": 1,
+      "body_hex": "a10001",
+      "crc32c": "d84149f7",
+      "line": "@CC1 Q0YBAAEAAAAAAAEAAAAAAAEAAwChAAH3SUHY"
+    },
+    {
+      "cmd": "HELLO",
+      "flags": 1,
+      "sid": 7,
+      "seq": 1,
+      "body_hex": "a200010101",
+      "crc32c": "57c22a0b",
+      "line": "@CC1 Q0YBAQEABwAAAAEAAAAAAAEABQCiAAEBAQsqwlc"
+    },
+    {
+      "cmd": "PING",
+      "flags": 0,
+      "sid": 7,
+      "seq": 2,
+      "body_hex": "a0",
+      "crc32c": "70540142",
+      "line": "@CC1 Q0YBAAUABwAAAAIAAAAAAAEAAQCgQgFUcA"
+    },
+    {
+      "cmd": "PING",
+      "flags": 1,
+      "sid": 7,
+      "seq": 2,
+      "body_hex": "a0",
+      "crc32c": "7f3d0369",
+      "line": "@CC1 Q0YBAQUABwAAAAIAAAAAAAEAAQCgaQM9fw"
+    },
+    {
+      "cmd": "COMMIT",
+      "flags": 3,
+      "sid": 7,
+      "seq": 3,
+      "body_hex": "a10006",
+      "crc32c": "989c07c3",
+      "line": "@CC1 Q0YBAyQABwAAAAMAAAAAAAEAAwChAAbDB5yY"
+    }
+  ]
+}

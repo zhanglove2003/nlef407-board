@@ -1,0 +1,11 @@
+--- build/lite/config/BUILD.gn.orig	2026-12-28 09:56:44.695365050 +0800
++++ build/lite/config/BUILD.gn	2026-12-28 09:59:33.219275968 +0800
+@@ -71,6 +71,8 @@
+   }
+   cflags_cc = cflags
+   cflags += [ "-fsigned-char" ]
++  cflags += [ "-Wno-incompatible-pointer-types", "-Wno-int-conversion", "-Wno-implicit-function-declaration", "-Wno-implicit-int", "-Wno-return-mismatch" ]
++  cflags += [ "-DPTHREAD_MUTEX_INITIALIZER=_PTHREAD_MUTEX_INITIALIZER" ]
+ }
+ 
+ config("security") {

@@ -1,0 +1,47 @@
+arm-none-eabi-gcc (Arm GNU Toolchain 14.2.Rel1 (Build arm-14.52)) 14.2.1 20241119
+
+Elf file type is EXEC (Executable file)
+Entry point 0x20010201
+There is 1 program header, starting at offset 52
+
+Program Headers:
+  Type           Offset   VirtAddr   PhysAddr   FileSiz MemSiz  Flg Align
+  LOAD           0x001000 0x20010000 0x20010000 0x005a0 0x005a0 R E 0x1000
+
+ Section to Segment mapping:
+  Segment Sections...
+   00     .vectors .text 
+   text	   data	    bss	    dec	    hex	filename
+   1440	      0	      0	   1440	    5a0	probe.elf
+probe.c:53:12:wait_ms	0	static
+probe.c:65:20:pin	0	static
+probe.c:70:13:output	16	static
+probe.c:90:13:send_byte	16	static
+probe.c:102:13:cmd	0	static
+probe.c:129:13:paint	32	static
+probe.c:106:6:emergency_off	8	static
+probe.c:138:6:probe	24	static
+ELF single SRAM PT_LOAD / BIN / HEX roundtrip OK, 1440 bytes, last 0x2001059f
+128 vector words OK, MSP=0x20018000 Thumb=0x20010201 fault=0x2001022f stack estimate=416/2048 B
+SPI: DC PB2 / CS PC13 / CLK PB0 / DIN PF11; 14 phases; pixels [640, 640, 640, 2048, 4096, 4096, 0]
+2 passes; peak per pixel <= 5400/30800 ms; nominal ON window 900 ms; final clear + OFF
+Trace OK: normal
+Trace OK: FAIL_TIMER
+Trace OK: FAIL_CLOCK
+3/3 host scenarios, 0 failures
+start.S: OK
+sram.ld: OK
+probe.c: OK
+verify.py: OK
+build.sh: OK
+probe.bin: OK
+probe.hex: OK
+probe.elf: OK
+e0edc6e1edad3f5b2dfa201b4e31876e7b2cb97f781c3cf99c8215a1aa19f4db  start.S
+176596ca0643dfb9474159ee01d2ad34a500def7737d79c68d1d2400656d0c8c  sram.ld
+5b768e0daf83e786a35a1c08daf955e5288a2f23b739b1b6c4cb41a35cf1d345  probe.c
+459e11b5a9f4a0a868ec96d2e0c0593e9739c3559e6dc0c3c33072127654062f  verify.py
+4de68c93484e3a228aa6d05008781904c5a9fcc1f327a1d47e05d63113e5a54e  build.sh
+50393d988776b6763ef661f7698cfb73574c2a0b7c89c7607bd7cf51b37db5e9  probe.bin
+5f60a4a233bcf364b7f0b87b7d7e2250dc0b812a3ee77c26a00a9c247405ef89  probe.hex
+1392eecfa59ff86e4a0ca685e498b54c8f0a58378bbec370e427b7e2fd3ea041  probe.elf

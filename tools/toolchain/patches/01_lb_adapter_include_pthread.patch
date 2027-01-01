@@ -1,0 +1,10 @@
+--- /root/ohos/lb_adapter.h.orig	2026-12-28 09:57:34.616586915 +0800
++++ device/board/newland/nlef407/liteos_m/drivers/litebus/adapter/liteos_m/lb_adapter.h	2026-12-28 09:57:34.643208371 +0800
+@@ -7,6 +7,7 @@
+ 
+ #include <stdint.h>
+ #include <stdio.h>
++#include <pthread.h>
+ 
+ #define LITEBUS_DBG(format, ...) printf("[LITEBUS_DBG][%s] "format"", __FUNCTION__, ##__VA_ARGS__)
+ #define LITEBUS_ERR(format, ...) printf("[LITEBUS_ERR][%s] "format"", __FUNCTION__, ##__VA_ARGS__)

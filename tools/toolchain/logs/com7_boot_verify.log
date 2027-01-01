@@ -1,0 +1,40 @@
+*************************************************************
+
+                               __                       __
+      ____   ___  _      __   / /  ____ _   ____   ____/ /
+     / __ \ / _ \| | /| / /  / /  / __ `/  / __ \ / __  / 
+    / / / //  __/| |/ |/ /  / /  / /_/ /  / / / // /_/ /  
+   /_/ /_/ \___/ |__/|__/  /_/   \__,_/  /_/ /_/ \__,_/   
+
+         Welcome to use NLEF407 board!
+             Systerm version: OpenHarmony 4.0 Release
+             User    version: 1.0.0.0
+             Systerm Clock  : 168000000
+*************************************************************
+entering kernel init...
+hilog will init.
+
+hievent will init.
+
+hievent init success.
+[HDF:E/HDF_LOG_TAG]DeviceManagerStart in
+fs[i].lfs_cfg.partNo:0
+01-01 00:00:00.114 0 188 D 0/HIVIEW: log limit init success.
+ethernet osThreadNew...
+ethernet osThreadNew Ok
+01-01 00:00:00.229 0 188 I 1/SAMGR: Bootstrap core services(count:3).
+01-01 00:00:00.236 0 188 I 1/SAMGR: Init service:0x8055b98
+01-01 00:00:00.243 0 188 I 1/SAMGR: Init service:0x8055ba4
+01-01 00:00:00.249 0 188 I 1/SAMGR: Init service:0x8066614
+Entering scheduler
+01-01 00:00:00.258 0 132 I 1/SAMGR: Init service 0x8055ba4 <time: 0ms> success!
+OHOS # 01-01 00:00:00.268 0 252 I 1/SAMGR: Init service 0x8055b98 <time: 10ms> success!
+EthernetClient start
+start Wifi config task...
+start Wifi-AP config task...
+hiview init success.
+01-01 00:00:00.290 0 12 I 1/SAMGR: Init service 0x8066614 <time: 32ms> success!
+01-01 00:00:00.300 0 12 I 1/SAMGR: Initialized all core system services!
+01-01 00:00:02.323 0 252 I 1/SAMGR: Bootstrap system and application services(count:0).
+01-01 00:00:02.334 0 252 I 1/SAMGR: Initialized all system and application services!
+01-01 00:00:02.344 0 252 I 1/SAMGR: Bootstrap dynamic registered services(count:0).

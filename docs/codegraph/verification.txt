@@ -1,0 +1,134 @@
+固件代码图谱验证记录
+目标为 OpenHarmony LiteOS-M nlef407 应用，验证主机为 opi（Linux aarch64）。
+firmware 目录为脱敏副本，不含真实 device_triples.h。
+delivered 是从本机重新同步到隔离目录的交付件。--check 只读比较三个生成文件。
+Graphviz 2.43 转换器忽略键及属性，gc 只核对图拓扑。
+test_import_and_privacy 按 GraphML 标准字段解码并逐项核对 JSON 数据。
+此记录不代表 ARM 整机链接、烧录或实机测试。
+
+运行命令
+set -eu
+export LC_ALL=C.UTF-8
+python3 --version
+clang --version | head -1
+clang -std=c99 -fsyntax-only -DSTM32F407xx -D__LITEOS_M__ -Werror=implicit-function-declaration -Ifirmware/stubs -Ifirmware/include -Ifirmware/algo -Ifirmware firmware/*.c firmware/algo/*.c firmware/host_test/*.c
+echo "Clang syntax OK (host stubs, redacted example configuration)"
+python3 tools/codegraph/generate.py --out delivered/docs/codegraph --check
+python3 tools/codegraph/test_graph.py > test-details.txt
+xmllint --noout delivered/docs/codegraph/firmware.graphml delivered/docs/codegraph/overview.svg
+echo "XML syntax OK"
+graphml2gv delivered/docs/codegraph/firmware.graphml > delivered.dot 2> graphviz-warnings.txt
+gc delivered.dot
+sort graphviz-warnings.txt | uniq -c
+sha256sum delivered/docs/codegraph/firmware.json delivered/docs/codegraph/firmware.graphml delivered/docs/codegraph/overview.svg
+sha256sum tools/codegraph/*.py
+
+合并输出
+Python 3.10.12
+Ubuntu clang version 14.0.0-1ubuntu1.1
+Clang syntax OK (host stubs, redacted example configuration)
+nodes 433 {'config': 68, 'directory': 5, 'entry': 1, 'external': 15, 'file': 28, 'function': 115, 'interface': 51, 'macro': 95, 'private_header': 1, 'subsystem': 9, 'system_header': 8, 'type': 37}
+edges 1601 {'aliases': 5, 'belongs_to': 51, 'builds': 7, 'calls': 480, 'contains': 32, 'declares': 101, 'defines': 316, 'includes': 87, 'optional_include': 2, 'registers': 8, 'starts_thread': 2, 'uses_config': 142, 'uses_macro': 244, 'uses_type': 124}
+Verified firmware.json, firmware.graphml, overview.svg
+test_build_scope (__main__.FirmwareGraph) ... ok
+test_config_aliases (__main__.FirmwareGraph) ... ok
+test_entry_and_async_edges (__main__.FirmwareGraph) ... ok
+test_hardware_config_and_types (__main__.FirmwareGraph) ... ok
+test_import_and_privacy (__main__.FirmwareGraph) ... ok
+test_integrity_and_locations (__main__.FirmwareGraph) ... ok
+test_private_header_is_never_included (__main__.FirmwareGraph) ... ok
+test_reproducible_and_detects_stale_output (__main__.FirmwareGraph) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 5.991s
+
+OK
+XML syntax OK
+     433    1601 firmware (delivered.dot)
+   8199 Unknown node data - ignoring.
+     12 Unknown node key - ignoring.
+56110b2830ebcda999a64c085d5cf3b83882f683706d0e0fc4b9de0db726d3fc  delivered/docs/codegraph/firmware.json
+597e00af991a155e1a90c0b72bb3814826c6edfe8a2246b9822b10c30f2e0b92  delivered/docs/codegraph/firmware.graphml
+9d3b235a73800c0291a97943011bee6a8d634ea0ef583618bad4deb05f0d523e  delivered/docs/codegraph/overview.svg
+af3985ad57bf237d4616cb319d2d277971a0fe7583a5bb8892b2c83736560c33  tools/codegraph/clang_index.py
+f44341b3245a4b469dcfccc90c5646533701ee587ae8561053eb73b8f4029b0b  tools/codegraph/generate.py
+755a8e0ea597e61d210ec9c537eaf49a67b8f970ccf6348b7ed4cbdcea7df075  tools/codegraph/render.py
+bf6bd04c2db687156ee98884431219ee72c556420f787836efe212678a5a23f6  tools/codegraph/test_graph.py
+
+退出码 0
+
+最终只读复核 · opi
+从远端隔离目录执行，delivered/docs/codegraph 保存 Windows 回传件。未调用生成器。
+本机 Get-FileHash -Algorithm SHA256 依次读取 firmware.json、firmware.graphml、overview.svg
+56110B2830EBCDA999A64C085D5CF3B83882F683706D0E0FC4B9DE0DB726D3FC
+597E00AF991A155E1A90C0B72BB3814826C6EDFE8A2246B9822B10C30F2E0B92
+9D3B235A73800C0291A97943011BEE6A8D634EA0EF583618BAD4DEB05F0D523E
+
+远端命令
+set -eu
+cd delivered/docs/codegraph
+sha256sum firmware.json firmware.graphml overview.svg
+xmllint --noout firmware.graphml overview.svg
+python3 -B - <<'PY'
+from pathlib import Path
+from collections import Counter
+from hashlib import sha256
+import json
+from xml.etree import ElementTree as ET
+expected = {
+    'firmware.json': '56110b2830ebcda999a64c085d5cf3b83882f683706d0e0fc4b9de0db726d3fc',
+    'firmware.graphml': '597e00af991a155e1a90c0b72bb3814826c6edfe8a2246b9822b10c30f2e0b92',
+    'overview.svg': '9d3b235a73800c0291a97943011bee6a8d634ea0ef583618bad4deb05f0d523e',
+}
+for name, digest in expected.items():
+    assert sha256(Path(name).read_bytes()).hexdigest() == digest, name
+print('PASS 3 SHA-256 digests match Windows delivery')
+d = json.loads(Path('firmware.json').read_bytes())
+nodes = {n['id']: n for n in d['nodes']}
+edges = d['edges']
+assert len(nodes) == len(d['nodes']) == 433 and len(edges) == 1601
+assert len({tuple(sorted(e.items())) for e in edges}) == len(edges)
+assert all(e['source'] in nodes and e['target'] in nodes for e in edges)
+print('PASS JSON',len(nodes),'unique nodes,',len(edges),'distinct edges, no dangling endpoints')
+print('Functions',Counter(n['role'] for n in nodes.values() if n['kind']=='function'))
+print('Relations',dict(sorted(Counter(e['kind'] for e in edges).items())))
+xml = ET.parse('firmware.graphml')
+ns = '{http://graphml.graphdrawing.org/xmlns}'
+keys = {k.get('id'):(k.get('attr.name'),k.get('attr.type')) for k in xml.iter(ns+'key')}
+def attrs(el):
+    fields = {}
+    for item in el.findall(ns+'data'):
+        key,kind = keys[item.get('key')]
+        fields[key] = int(item.text) if kind == 'int' else item.text
+    return fields
+ids = {}
+for el in xml.iter(ns+'node'):
+    values = attrs(el)
+    uid = values['id'] = values.pop('uid')
+    values['name'] = values.pop('label')
+    assert values == nodes[uid]
+    ids[el.get('id')] = uid
+assert len(ids)==len(nodes) and set(ids.values())==set(nodes)
+pairs = [dict(attrs(el),source=ids[el.get('source')],target=ids[el.get('target')])
+         for el in xml.iter(ns+'edge')]
+assert pairs == edges
+print('PASS GraphML matches all JSON records and attributes')
+svg = ET.parse('overview.svg').getroot()
+assert svg.tag == '{http://www.w3.org/2000/svg}svg'
+body = ''.join(svg.itertext())
+titles = ['系统启动','温度采样','网络订阅','云端调参','语音播报']
+assert all(t in body for t in titles) and '源码路径已改变' not in body
+print('PASS SVG',svg.get('viewBox'),', '.join(titles))
+PY
+
+远端标准输出
+56110b2830ebcda999a64c085d5cf3b83882f683706d0e0fc4b9de0db726d3fc  firmware.json
+597e00af991a155e1a90c0b72bb3814826c6edfe8a2246b9822b10c30f2e0b92  firmware.graphml
+9d3b235a73800c0291a97943011bee6a8d634ea0ef583618bad4deb05f0d523e  overview.svg
+PASS 3 SHA-256 digests match Windows delivery
+PASS JSON 433 unique nodes, 1601 distinct edges, no dangling endpoints
+Functions Counter({'production': 106, 'test': 9})
+Relations {'aliases': 5, 'belongs_to': 51, 'builds': 7, 'calls': 480, 'contains': 32, 'declares': 101, 'defines': 316, 'includes': 87, 'optional_include': 2, 'registers': 8, 'starts_thread': 2, 'uses_config': 142, 'uses_macro': 244, 'uses_type': 124}
+PASS GraphML matches all JSON records and attributes
+PASS SVG 0 0 1440 814 系统启动, 温度采样, 网络订阅, 云端调参, 语音播报
+标准错误为空，退出码 0

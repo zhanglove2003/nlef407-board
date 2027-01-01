@@ -1,0 +1,9 @@
+--- /root/ohos/littlefs.h.orig	2026-12-28 10:09:30.136569870 +0800
++++ device/board/newland/nlef407/liteos_m/drivers/fs/littlefs/include/littlefs.h	2026-12-28 10:09:30.147316101 +0800
+@@ -1,5 +1,6 @@
+ #ifndef _LITTLEFS_H_
+ #define _LITTLEFS_H_
++#include "los_compiler.h"
+ 
+ #include "lfs.h"
+ 

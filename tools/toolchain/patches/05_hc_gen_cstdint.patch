@@ -1,0 +1,11 @@
+--- /root/ohos/hc_gen_Makefile.orig	2026-12-28 10:09:13.409751142 +0800
++++ drivers/hdf_core/framework/tools/hc-gen/Makefile	2026-12-28 10:09:13.426355255 +0800
+@@ -9,7 +9,7 @@
+ TARGET := $(BUILD_DIR)/hc-gen
+ 
+ CXX := c++
+-CXX_FLAGS := -std=gnu++14 -s
++CXX_FLAGS := -std=gnu++14 -s -include cstdint
+ CXX_LD_FLAGS := -lstdc++
+ 
+ SRCS := $(wildcard src/*.cpp)

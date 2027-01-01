@@ -1,0 +1,7 @@
+[firmware/algo/algo_core.c] exit=0
+[firmware/algo/aliyun_auth.c] exit=0
+[firmware/sensor_drv.c] exit=0
+[firmware/app_monitor.c] exit=0
+[firmware/iot_mqtt.c] exit=0
+[firmware/app_main.c] exit=0
+PASS: 全部 6 个固件源文件通过 arm-none-eabi-gcc 检查

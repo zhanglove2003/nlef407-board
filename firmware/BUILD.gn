@@ -1,0 +1,32 @@
+# firmware/BUILD.gn — 接入 OpenHarmony v4.0-release LiteOS-M 构建（GN）
+# 放置位置：device/board/newland/nlef407/example/C8_coldchain/BUILD.gn
+# （整个 firmware/ 目录整体复制过去，详见 firmware/README.md）
+import("//kernel/liteos_m/liteos.gni")
+
+module_name = get_path_info(rebase_path("."), "name")
+kernel_module(module_name) {
+  sources = [
+    "app_main.c",
+    "app_monitor.c",
+    "sensor_drv.c",
+    "iot_mqtt.c",
+    "voice_drv.c",
+    "algo/algo_core.c",
+    "algo/aliyun_auth.c",
+  ]
+
+  include_dirs = [
+    ".",
+    "include",
+    "algo",
+  ]
+}
+
+# 本模块对外的头文件路径，module_group 会自动导出各模块的 public 配置
+config("public") {
+  include_dirs = [
+    ".",
+    "include",
+    "algo",
+  ]
+}

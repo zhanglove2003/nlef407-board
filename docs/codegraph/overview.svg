@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="814" viewBox="0 0 1440 814" role="img">
+  <title>冷链监测仪固件 · 关键调用与注册路径</title>
+  <rect width="1440" height="814" fill="#f1f6f8" />
+  <rect width="1440" height="142" fill="#112e40" />
+  <rect width="7" height="142" fill="#37ccb3" />
+  <text x="42" y="43" fill="#69dfcd" font-size="16" font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="600" text-anchor="start">OPENHARMONY   /   LITEOS-M     •     NLEF407</text>
+  <text x="40" y="100" fill="#ffffff" font-size="34" font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="600" text-anchor="start">冷链监测仪固件   /   关键代码路径</text>
+  <text x="942" y="74" fill="#ffffff" font-size="35" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="600" text-anchor="middle">7</text>
+  <text x="942" y="106" fill="#b4cfd9" font-size="16" font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" text-anchor="middle">生产源文件</text>
+  <text x="1118" y="74" fill="#ffffff" font-size="35" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="600" text-anchor="middle">106</text>
+  <text x="1118" y="106" fill="#b4cfd9" font-size="16" font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" text-anchor="middle">生产函数</text>
+  <text x="1294" y="74" fill="#ffffff" font-size="35" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="600" text-anchor="middle">420</text>
+  <text x="1294" y="106" fill="#b4cfd9" font-size="16" font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" text-anchor="middle">直接调用点</text>
+  <text x="40" y="187" fill="#455f70" font-size="17" font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" text-anchor="start">节点下方标明定义或声明位置，箭头上方标明调用或注册位置。</text>
+  <circle cx="958" cy="181" r="6" fill="#126b76" />
+  <text x="973" y="187" fill="#126b76" font-size="16" font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="600" text-anchor="start">直接调用</text>
+  <circle cx="1113" cy="181" r="6" fill="#955311" />
+  <text x="1128" y="187" fill="#955311" font-size="16" font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="600" text-anchor="start">入口或回调</text>
+  <circle cx="1268" cy="181" r="6" fill="#6851ad" />
+  <text x="1283" y="187" fill="#6851ad" font-size="16" font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="600" text-anchor="start">线程启动</text>
+  <rect x="26" y="213" width="1388" height="93" rx="12" fill="white" />
+  <text x="48" y="245" fill="#117378" font-size="15" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="600" text-anchor="start">01</text>
+  <text x="47" y="276" fill="#153246" font-size="19" font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="600" text-anchor="start">系统启动</text>
+  <path d="M150 231v57" stroke="#d0dee5" />
+  <text x="280" y="256" fill="#153246" font-size="16" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="600" text-anchor="middle">APP_FEATURE_INIT</text>
+  <text x="280" y="281" fill="#567084" font-size="14" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="400" text-anchor="middle">app_main.c  L138</text>
+  <text x="445" y="245" fill="#955311" font-size="14" font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="600" text-anchor="middle">注册  L138</text>
+  <path d="M405 261h78m-8 -7l8 7l-8 7" stroke="#955311" stroke-width="2" fill="none" />
+  <text x="611" y="256" fill="#153246" font-size="16" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="600" text-anchor="middle">ColdChainReg</text>
+  <text x="611" y="281" fill="#567084" font-size="14" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="400" text-anchor="middle">app_main.c  L88</text>
+  <text x="776" y="245" fill="#955311" font-size="14" font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="600" text-anchor="middle">注册  L130</text>
+  <path d="M736 261h78m-8 -7l8 7l-8 7" stroke="#955311" stroke-width="2" fill="none" />
+  <text x="942" y="256" fill="#153246" font-size="16" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="600" text-anchor="middle">ColdChainEntry</text>
+  <text x="942" y="281" fill="#567084" font-size="14" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="400" text-anchor="middle">app_main.c  L22</text>
+  <text x="1107" y="245" fill="#126b76" font-size="14" font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="600" text-anchor="middle">调用  L41</text>
+  <path d="M1067 261h78m-8 -7l8 7l-8 7" stroke="#126b76" stroke-width="2" fill="none" />
+  <text x="1273" y="256" fill="#153246" font-size="16" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="600" text-anchor="middle">app_monitor_task</text>
+  <text x="1273" y="281" fill="#567084" font-size="14" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="400" text-anchor="middle">app_monitor.c  L624</text>
+  <rect x="26" y="318" width="1388" height="93" rx="12" fill="white" />
+  <text x="48" y="350" fill="#117378" font-size="15" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="600" text-anchor="start">02</text>
+  <text x="47" y="381" fill="#153246" font-size="19" font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="600" text-anchor="start">温度采样</text>
+  <path d="M150 336v57" stroke="#d0dee5" />
+  <text x="280" y="361" fill="#153246" font-size="16" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="600" text-anchor="middle">monitor_sample</text>
+  <text x="280" y="386" fill="#567084" font-size="14" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="400" text-anchor="middle">app_monitor.c  L275</text>
+  <text x="445" y="350" fill="#126b76" font-size="14" font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="600" text-anchor="middle">调用  L311</text>
+  <path d="M405 366h78m-8 -7l8 7l-8 7" stroke="#126b76" stroke-width="2" fill="none" />
+  <text x="611" y="361" fill="#153246" font-size="16" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="600" text-anchor="middle">sht3x_read</text>
+  <text x="611" y="386" fill="#567084" font-size="14" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="400" text-anchor="middle">sensor_drv.c  L141</text>
+  <text x="776" y="350" fill="#126b76" font-size="14" font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="600" text-anchor="middle">调用  L168</text>
+  <path d="M736 366h78m-8 -7l8 7l-8 7" stroke="#126b76" stroke-width="2" fill="none" />
+  <text x="942" y="361" fill="#153246" font-size="16" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="600" text-anchor="middle">i2c_read</text>
+  <text x="942" y="386" fill="#567084" font-size="14" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="400" text-anchor="middle">sensor_drv.c  L55</text>
+  <text x="1107" y="350" fill="#126b76" font-size="14" font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="600" text-anchor="middle">调用  L63</text>
+  <path d="M1067 366h78m-8 -7l8 7l-8 7" stroke="#126b76" stroke-width="2" fill="none" />
+  <text x="1273" y="361" fill="#153246" font-size="16" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="600" text-anchor="middle">I2cTransfer</text>
+  <text x="1273" y="386" fill="#567084" font-size="14" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="400" text-anchor="middle">i2c_if.h  L34</text>
+  <rect x="26" y="423" width="1388" height="93" rx="12" fill="white" />
+  <text x="48" y="455" fill="#117378" font-size="15" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="600" text-anchor="start">03</text>
+  <text x="47" y="486" fill="#153246" font-size="19" font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="600" text-anchor="start">网络订阅</text>
+  <path d="M150 441v57" stroke="#d0dee5" />
+  <text x="280" y="466" fill="#153246" font-size="16" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="600" text-anchor="middle">iot_mqtt_start</text>
+  <text x="280" y="491" fill="#567084" font-size="14" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="400" text-anchor="middle">iot_mqtt.c  L513</text>
+  <text x="445" y="455" fill="#6851ad" font-size="14" font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="600" text-anchor="middle">线程  L526</text>
+  <path d="M405 471h78m-8 -7l8 7l-8 7" stroke="#6851ad" stroke-width="2" fill="none" />
+  <text x="611" y="466" fill="#153246" font-size="16" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="600" text-anchor="middle">mqtt_task</text>
+  <text x="611" y="491" fill="#567084" font-size="14" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="400" text-anchor="middle">iot_mqtt.c  L452</text>
+  <text x="776" y="455" fill="#126b76" font-size="14" font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="600" text-anchor="middle">调用  L473</text>
+  <path d="M736 471h78m-8 -7l8 7l-8 7" stroke="#126b76" stroke-width="2" fill="none" />
+  <text x="942" y="466" fill="#153246" font-size="16" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="600" text-anchor="middle">mqtt_connect_once</text>
+  <text x="942" y="491" fill="#567084" font-size="14" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="400" text-anchor="middle">iot_mqtt.c  L301</text>
+  <text x="1107" y="455" fill="#126b76" font-size="14" font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="600" text-anchor="middle">调用  L354</text>
+  <path d="M1067 471h78m-8 -7l8 7l-8 7" stroke="#126b76" stroke-width="2" fill="none" />
+  <text x="1273" y="466" fill="#153246" font-size="16" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="600" text-anchor="middle">MqttApiSubscribe</text>
+  <text x="1273" y="491" fill="#567084" font-size="14" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="400" text-anchor="middle">mqtt_api.h  L95</text>
+  <rect x="26" y="528" width="1388" height="93" rx="12" fill="white" />
+  <text x="48" y="560" fill="#117378" font-size="15" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="600" text-anchor="start">04</text>
+  <text x="47" y="591" fill="#153246" font-size="19" font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="600" text-anchor="start">云端调参</text>
+  <path d="M150 546v57" stroke="#d0dee5" />
+  <text x="280" y="571" fill="#153246" font-size="16" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="600" text-anchor="middle">mqtt_connect_once</text>
+  <text x="280" y="596" fill="#567084" font-size="14" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="400" text-anchor="middle">iot_mqtt.c  L301</text>
+  <text x="445" y="560" fill="#955311" font-size="14" font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="600" text-anchor="middle">注册  L353</text>
+  <path d="M405 576h78m-8 -7l8 7l-8 7" stroke="#955311" stroke-width="2" fill="none" />
+  <text x="611" y="571" fill="#153246" font-size="16" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="600" text-anchor="middle">property_set_callback</text>
+  <text x="611" y="596" fill="#567084" font-size="14" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="400" text-anchor="middle">iot_mqtt.c  L242</text>
+  <text x="776" y="560" fill="#126b76" font-size="14" font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="600" text-anchor="middle">调用  L269</text>
+  <path d="M736 576h78m-8 -7l8 7l-8 7" stroke="#126b76" stroke-width="2" fill="none" />
+  <text x="942" y="571" fill="#153246" font-size="16" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="600" text-anchor="middle">handle_property_set</text>
+  <text x="942" y="596" fill="#567084" font-size="14" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="400" text-anchor="middle">iot_mqtt.c  L187</text>
+  <text x="1107" y="560" fill="#126b76" font-size="14" font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="600" text-anchor="middle">调用  L213</text>
+  <path d="M1067 576h78m-8 -7l8 7l-8 7" stroke="#126b76" stroke-width="2" fill="none" />
+  <text x="1273" y="571" fill="#153246" font-size="14" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="600" text-anchor="middle">app_monitor_set_temp_max</text>
+  <text x="1273" y="596" fill="#567084" font-size="14" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="400" text-anchor="middle">app_monitor.c  L705</text>
+  <rect x="26" y="633" width="1388" height="93" rx="12" fill="white" />
+  <text x="48" y="665" fill="#117378" font-size="15" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="600" text-anchor="start">05</text>
+  <text x="47" y="696" fill="#153246" font-size="19" font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="600" text-anchor="start">语音播报</text>
+  <path d="M150 651v57" stroke="#d0dee5" />
+  <text x="280" y="676" fill="#153246" font-size="16" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="600" text-anchor="middle">voice_drv_init</text>
+  <text x="280" y="701" fill="#567084" font-size="14" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="400" text-anchor="middle">voice_drv.c  L214</text>
+  <text x="445" y="665" fill="#6851ad" font-size="14" font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="600" text-anchor="middle">线程  L244</text>
+  <path d="M405 681h78m-8 -7l8 7l-8 7" stroke="#6851ad" stroke-width="2" fill="none" />
+  <text x="611" y="676" fill="#153246" font-size="16" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="600" text-anchor="middle">voice_task</text>
+  <text x="611" y="701" fill="#567084" font-size="14" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="400" text-anchor="middle">voice_drv.c  L199</text>
+  <text x="776" y="665" fill="#126b76" font-size="14" font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="600" text-anchor="middle">调用  L207</text>
+  <path d="M736 681h78m-8 -7l8 7l-8 7" stroke="#126b76" stroke-width="2" fill="none" />
+  <text x="942" y="676" fill="#153246" font-size="16" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="600" text-anchor="middle">play_clip_blocking</text>
+  <text x="942" y="701" fill="#567084" font-size="14" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="400" text-anchor="middle">voice_drv.c  L143</text>
+  <text x="1107" y="665" fill="#126b76" font-size="14" font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="600" text-anchor="middle">调用  L176</text>
+  <path d="M1067 681h78m-8 -7l8 7l-8 7" stroke="#126b76" stroke-width="2" fill="none" />
+  <text x="1273" y="676" fill="#153246" font-size="16" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="600" text-anchor="middle">AudioPlayerStart</text>
+  <text x="1273" y="701" fill="#567084" font-size="14" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="400" text-anchor="middle">audio.h  L26</text>
+  <text x="40" y="778" fill="#455f70" font-size="16" font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" text-anchor="start">静态分析  /  使用接口桩与示例配置。线程与回调的执行时序需在设备上确认。</text>
+  <text x="1030" y="778" fill="#126b76" font-size="16" font-family="Consolas, DejaVu Sans Mono, monospace" font-weight="600" text-anchor="start">firmware.json   +   firmware.graphml</text>
+</svg>

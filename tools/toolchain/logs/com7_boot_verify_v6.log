@@ -1,0 +1,110 @@
+*************************************************************
+
+                               __                       __
+      ____   ___  _      __   / /  ____ _   ____   ____/ /
+     / __ \ / _ \| | /| / /  / /  / __ `/  / __ \ / __  / 
+    / / / //  __/| |/ |/ /  / /  / /_/ /  / / / // /_/ /  
+   /_/ /_/ \___/ |__/|__/  /_/   \__,_/  /_/ /_/ \__,_/   
+
+         Welcome to use NLEF407 board!
+             Systerm version: OpenHarmony 4.0 Release
+             User    version: 1.0.0.0
+             Systerm Clock  : 168000000
+*************************************************************
+entering kernel init...
+hilog will init.
+
+hievent will init.
+
+hievent init success.
+[HDF:E/HDF_LOG_TAG]DeviceManagerStart in
+fs[i].lfs_cfg.partNo:0
+01-01 00:00:00.114 0 188 D 0/HIVIEW: log limit init success.
+ethernet osThreadNew...
+ethernet osThreadNew Ok
+01-01 00:00:00.229 0 188 I 1/SAMGR: Bootstrap core services(count:3).
+01-01 00:00:00.236 0 188 I 1/SAMGR: Init service:0x8057818
+01-01 00:00:00.243 0 188 I 1/SAMGR: Init service:0x8057824
+01-01 00:00:00.249 0 188 I 1/SAMGR: Init service:0x80685c0
+Entering scheduler
+01-01 00:00:00.258 0 132 I 1/SAMGR: Init service 0x8057824 <time: 0ms> success!
+OHOS # 01-01 00:00:00.268 0 252 I 1/SAMGR: Init service 0x8057818 <time: 10ms> success!
+EthernetClient start
+start Wifi config task...
+start Wifi-AP config task...
+hiview init success.
+01-01 00:00:00.290 0 12 I 1/SAMGR: Init service 0x80685c0 <time: 32ms> success!
+01-01 00:00:00.300 0 12 I 1/SAMGR: Initialized all core system services!
+Run task coldchain not block, Task id is 12
+
+01-01 00:00:02.330 0 252 I 1/SAMGR: Bootstrap system and application services(count:0).
+01-01 00:00:02.340 0 252 I 1/SAMGR: Initialized all system and application services!
+01-01 00:00:02.350 0 252 I 1/SAMGR: Bootstrap dynamic registered services(count:0).
+
+========== coldchain monitor start ==========
+[coldchain/drv] I2C1 probe SHT31 0x44: ACK
+[coldchain/drv] I2C1 probe LIS2DH12 0x19: ACK WHO_AM_I=0x33
+[coldchain/drv] I2C1 probe NFC(NT3H) 0x55: ACK
+[HDF:E/I2C_HAL]I2cHalRead: HAL_I2C_Master_Receive timeout
+
+[coldchain/drv] I2C1 scan found: 0x44 0x19 0x55
+[coldchain/drv] init done: sht31=1 lis2dh12=1 nfc=1 pwm=1
+[coldchain/mon] init done, thresholds T[2.0,30.0] tilt<=35.0
+[coldchain/voice] init ok: wm8978=1 rate=16000Hz vol=80 clips=6
+[coldchain/mqtt] wifi connecting ssid=OPI ...
+[coldchain] thresholds: T[2.0, 30.0]C tilt_max=35.0 deg, report=2000ms
+[coldchain] shell: e coldchain_debug (inject demo data), send NFC UNLOCK:2026 to unlock
+[coldchain/mon] task start: tick=50ms sample=500ms report=2000ms
+[coldchain/voice] play[0] boot (37391 samples)
+Auto link wifi...
+
+
+WIFI Ver:V1.0.0.0
+
+WIFI Enable
+
+WIFI Start connect (ssid:OPI pwd:<REDACTED>)
+WIFI-STA INFO:
+ip........................10.216.52.53
+netmask...................255.255.255.0
+gw........................10.216.52.189
+dns.......................10.216.52.189
+mac.......................08:F9:E0:4E:B5:51
+WIFI Connect (ssid:OPI pwd:<REDACTED>) Success
+WIFI LINK STATE: Connected!
+[coldchain/mqtt] wifi connected
+[coldchain/mqtt] connecting k1i59vmknRQ.iot-as-mqtt.cn-shanghai.aliyuncs.com:1883 ...
+[MQTTConnect]c->keepAliveInterval = 60
+[coldchain/pub][offline][207] {"id":"1","version":"1.0","params":{"temp_raw":24.35,"temp_filtered":24.36,"humidity":32.84,"tilt_angle":0.74,"accel_g":1.00,"lock_state":0,"alarm_type":0,"buzzer_on":0},"method":"thing.event.property.post"}
+[coldchain/mqtt] mqtt connected, subscribed /sys/k1i59vmknRQ/coldchain01/thing/service/property/set
+[coldchain/mqtt] pub[207] {"id":"1","version":"1.0","params":{"temp_raw":24.35,"temp_filtered":24.36,"humidity":32.84,"tilt_angle":0.74,"accel_g":1.00,"lock_state":0,"alarm_type":0,"buzzer_on":0},"method":"thing.event.property.post"}
+[coldchain/mqtt] pub[207] {"id":"2","version":"1.0","params":{"temp_raw":24.38,"temp_filtered":24.36,"humidity":32.85,"tilt_angle":0.74,"accel_g":1.01,"lock_state":0,"alarm_type":0,"buzzer_on":0},"method":"thing.event.property.post"}
+example coldchain_voice
+Run task coldchain_voice not block, Task id is 18
+
+OHOS # [coldchain] voice test id=0
+[coldchain/voice] play[0] boot (37391 samples)
+[coldchain/mqtt] pub[207] {"id":"3","version":"1.0","params":{"temp_raw":24.38,"temp_filtered":24.37,"humidity":32.87,"tilt_angle":0.57,"accel_g":1.01,"lock_state":0,"alarm_type":0,"buzzer_on":0},"method":"thing.event.property.post"}
+task
+
+ TID  Priority   Status StackSize WaterLine StackPoint TopOfStack EventMask  SemID  CPUUSE CPUUSE10s CPUUSE1s   TaskEntry name
+ ---  -------- -------- --------- --------- ---------- ---------- --------- ------ ------- --------- --------  ---------- ----
+   0        0      Pend    0x1000     0x174 0x6800c324 0x6800b498         0 0xffff     0.0       0.0      0.0   0x8030b01 Swt_Task                        
+   1       31     Ready    0x1000      0xe4 0x6800d404 0x6800c4e8         0 0xffff    29.1      29.1      0.0   0x803127d IdleCore000                     
+   2        3   Running    0x1000     0x3c0 0x6801401c 0x68013138       0x1 0xffff     0.0       0.0      0.0   0x802caed ShellTaskEntry                  
+   3        8     Ready    0x1000     0x1c4 0x68015fbc 0x68015160       0x1 0xffff     0.0       0.0      0.0   0x803860d ShellThread                     
+   4       10     Ready    0x2000     0x364 0x68019344 0x680174a0         0 0xffff     0.3       0.3      0.0   0x8026979 TCP/IP                          
+   5       10     Delay    0x1000     0x32c 0x6801a9fc 0x68019b48         0 0xffff    14.1      14.1      0.0   0x8027681 EthernetThread                  
+   6       10     Delay    0x1000     0x410 0x6801ba14 0x6801ab58         0 0xffff     0.3       0.3      0.0   0x802abdd WIFI_STA_Thread                 
+   7       10     Delay    0x1000     0x1c4 0x6801ca44 0x6801bb98         0 0xffff     0.0       0.0      0.0   0x8029ea9 WIFI_AP_Thread                  
+   8        9      Pend     0x800     0x5f8 0x6801df9c 0x6801d958         0 0xffff    10.6      10.6      0.0   0x8050405 Bootstrap                       
+   9        2      Pend     0x800     0x5d8 0x6801e7ac 0x6801e168         0 0xffff     0.0       0.0      0.0   0x8050405 Broadcast                       
+  10       10      Pend    0x1000     0x5f0 0x6801f7bc 0x6801e978         0 0xffff     0.1       0.1      0.0   0x8050405 hiview                          
+  11       10     Delay     0x400     0x174 0x6801fc8c 0x6801f9a0         0 0xffff     0.0       0.0      0.0   0x803f24d SysLedThread                    
+  12       10     Ready   0x10000     0x554 0x6802fd3c 0x6801ffd0         0 0xffff    42.3      42.3      0.0   0x8046a41 coldchain                       
+  13        8      Pend    0x1500     0x134 0x6803544c 0x68034080       0x1 0xffff     0.0       0.0      0.0   0x8027f89 ETH_Input                       
+  14       10     Ready     0xc00     0x244 0x68036034 0x68035590         0 0xffff     0.9       0.9      0.0   0x8049b51 coldchain_voice                 
+  15       10     Ready    0x1000     0xdc4 0x68037074 0x680361a0         0 0xffff     1.4       1.4      0.0   0x80496f5 coldchain_mqtt                  
+  16       10     Ready    0x1800     0x3a0 0x6803c994 0x6803b2e8       0x3 0xffff     0.3       0.3      0.0   0x803a705 WIFI_Task                       
+  17       10  PendTime    0x1000     0x47c 0x6803e414 0x6803d7a0         0 0xffff     0.0       0.0      0.0   0x803c2dd MQTTTask                        
+OHOS # [coldchain/mqtt] pub[207] {"id":"4","version":"1.0","params":{"temp_raw":24.38,"temp_filtered":24.37,"humidity":32.87,"tilt_angle":0.80,"accel_g":1.00,"lock_state":0,"alarm_type":0,"buzzer_on":0},"method":"thing.event.property.post"}

@@ -1,0 +1,976 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>STM32F407ZGT6 · 3D 封装查看器</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#162236;--gray:#58687e;--line:#dee4eb;--blue:#1655ce;--pale:#ecf3ff;--signal:#e7641c;--mono:"Cascadia Mono",Consolas,"SFMono-Regular",monospace;--paper:#fff;--shadow:0 3px 7px #233c5810,0 13px 28px -12px #233c5826}
+body{margin:0;font:14px/1.5 "Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif;color:var(--ink);background:white}
+button,input{font:inherit;color:inherit}button{display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;white-space:nowrap;background:none;border:0;padding:0;border-radius:8px;font-weight:550;transition:background .14s,color .14s}
+button:hover{background:#edf1f7}button:active{background:#e1e7ee}button[aria-pressed=true],button[aria-expanded=true]{color:var(--blue);background:var(--pale)}
+:focus-visible{outline:3px solid #75a9ff;outline-offset:2px}button:disabled{opacity:.55;cursor:default}
+svg.ico{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.75;vertical-align:middle}
+[hidden]{display:none!important}h1,h2,h3,p{margin:0}b{font-weight:650}.flex{display:flex;align-items:center}.spread{justify-content:space-between;gap:8px}.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+header{height:66px;padding:0 26px;border-bottom:1px solid var(--line);gap:15px;position:relative;z-index:9;background:#fff}
+.brand svg{width:35px;height:35px;margin-right:11px}.brand{font-size:18px;letter-spacing:.4px;font-weight:700}.crumb{border-left:1px solid #ccd4df;padding-left:17px;color:var(--gray);font-size:14px}
+.actions{margin-left:auto;gap:12px}.actions button{padding:0 14px;height:37px;font-size:13px}.actions #export{background:var(--ink);color:white;padding:0 16px}.actions #export:hover{background:#334764}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(330px,25vw,382px);height:calc(100dvh - 66px);min-height:460px}
+#stage{isolation:isolate;position:relative;overflow:hidden;background:#f1f4f8}
+#stage:fullscreen,body.large #stage{width:100%;height:100dvh}
+body.large #stage{position:fixed;inset:0;z-index:20}
+#stage canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
+#touch{touch-action:none;cursor:grab;outline-offset:-3px;user-select:none;-webkit-user-select:none}
+#touch.drag{cursor:grabbing}
+.meta{position:absolute;left:clamp(22px,3vw,54px);top:clamp(20px,4vh,50px);pointer-events:none;transition:opacity .15s}
+.kicker{color:var(--blue);font:600 12px var(--mono);letter-spacing:1.45px;gap:9px}.kicker::before{content:"";height:2px;width:19px;background:var(--blue)}
+h1{font-size:clamp(25px,2.35vw,42px);font-weight:650;letter-spacing:-.045em;margin:5px 0 3px;line-height:1.24}.meta p{color:var(--gray);font-size:13px}.meta p span{padding:0 6px;color:#94a0ae}
+.glass,.pop{border:1px solid #d9e0e8;background:#fffffff5;border-radius:12px;box-shadow:var(--shadow)}
+.views{position:absolute;right:26px;top:26px;gap:10px}
+.views button{height:39px;border-radius:9px;font-size:13px;padding:0 12px}.views button:hover{background:#fafcff}.views #expand{width:40px;padding:0}
+.menu{position:relative}.pop{position:absolute;right:0;top:calc(100% + 9px);background:#fff;z-index:5;padding:5px;min-width:164px;box-shadow:0 9px 30px #14335520}
+.pop button{width:100%;justify-content:flex-start;padding:0 12px;gap:10px;height:40px;font-size:13px;font-weight:500}.pop button:hover{background:#eff4fa}.pop button small{margin-left:auto;color:var(--gray);font:12px var(--mono)}
+#dock{position:absolute;bottom:32px;left:50%;transform:translateX(-50%);gap:3px;padding:6px;max-width:96%}
+#dock button{height:37px;width:38px;position:relative;flex:none}#dock button svg{width:19px;height:19px}
+#dock [data-tip]:hover::before{content:attr(data-tip);position:absolute;bottom:calc(100% + 14px);left:50%;transform:translateX(-50%);font-size:12px;border-radius:6px;padding:5px 8px;background:var(--ink);color:white;pointer-events:none}
+#dock #zoom{width:54px;font:600 13px var(--mono)}.sep{height:20px;margin:0 5px;border-left:1px solid #dae1ea}
+#help{position:absolute;bottom:20px;left:25px;display:flex;gap:5px;align-items:center;color:var(--gray);pointer-events:none;font-size:12px}
+#help .ico{width:15px}#tip{position:absolute;pointer-events:none;background:#152339f5;color:white;border-radius:6px;padding:6px 10px;font:13px var(--mono);box-shadow:var(--shadow)}
+aside{background:#fff;overflow:auto;scrollbar-width:thin;border-left:1px solid var(--line);position:relative;z-index:3;display:flex;flex-direction:column}
+section{padding:22px 24px}section+section{border-top:1px solid var(--line)}h2{font-size:16px;letter-spacing:.02em;font-weight:650}
+.sub{font-size:12px;color:var(--gray)}.search{position:relative;margin:15px 0 13px}
+.search>svg{position:absolute;left:12px;top:12px;color:#738398}.search input{height:42px;width:100%;min-width:0;border:1px solid #d8dfe9;border-radius:8px;background:#f8fafc;padding:0 38px;color:var(--ink);font-size:13px;outline:0}.search input::placeholder{color:#778499}.search input:focus{border-color:#6694ef;box-shadow:0 0 0 3px #1655ce12;background:white}
+#clear{position:absolute;right:8px;top:8px;width:26px;height:26px;font-size:12px;color:var(--gray)}#results{left:0;max-height:min(34vh,300px);overflow:auto}
+#results button{font:13px var(--mono);height:36px}#results button small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:53%;font:12px "Segoe UI","Microsoft YaHei",sans-serif}#results p{font-size:13px;padding:9px;color:var(--gray)}
+.filters{display:flex;gap:5px;flex-wrap:wrap}.filters button{font-size:12px;gap:4px;flex:1;font-weight:500;background:#f3f5f9;color:#3e4e64;padding:6px 5px;border:1px solid transparent;border-radius:7px}.filters button:hover{background:#e9eef5}.filters button[aria-pressed=true]{background:#ecf3ff;border-color:#bbd2ff;color:var(--blue)}
+.dot{width:7px;height:7px;display:inline-block;background:var(--dot);border-radius:50%}
+#info{flex:1}#info h2{font-size:14px;color:var(--gray);font-weight:500}
+.step{gap:5px}.step button,#close{width:30px;height:30px;border:1px solid var(--line);border-radius:7px}
+.pinname{gap:10px;margin:8px 0 11px;flex-wrap:wrap}.pinname strong{font:650 29px/1.22 var(--mono);letter-spacing:-1px}.number{color:#af440c;background:#fff0e5;font:600 13px var(--mono);border-radius:6px;padding:5px 8px}
+#type{font-size:12px;margin-left:auto;color:var(--gray)}#desc{font-size:13px;color:#43536b;line-height:1.7}.note{background:#f1f6ff;border-radius:8px;color:#204e92;padding:11px 12px;margin-top:13px;font-size:13px;line-height:1.6}.note b{display:flex;align-items:center;gap:6px;font-size:12px;color:#40659d;margin-bottom:4px}.note svg{width:15px;height:15px}
+h3{font-weight:550;font-size:13px;margin:19px 0 8px;color:var(--gray)}#signals{display:grid;gap:6px}
+.channel{display:flex;align-items:center;gap:10px;font:13px/1.6 var(--mono);overflow-wrap:anywhere}.channel em{font:500 11px var(--mono);background:#f0f3f7;padding:4px;color:#52627a;border-radius:5px;min-width:40px;text-align:center}
+.specs{display:grid;grid-template-columns:1fr 1fr;row-gap:16px;margin:15px 0 0}.specs dt{color:var(--gray);font-size:12px}.specs dd{font:600 16px var(--mono);margin:4px 0 0}
+#size{padding-bottom:26px}.specs>div:nth-child(even){border-left:1px solid var(--line);padding-left:22px}
+dialog{border:1px solid var(--line);border-radius:16px;width:min(480px,92%);padding:23px;color:var(--ink);box-shadow:0 20px 80px #0a173b38}
+dialog::backdrop{background:#0c193855;backdrop-filter:blur(3px)}dialog p{font-size:13px;margin-top:14px;color:#415169;line-height:1.8}dialog a{color:var(--blue)}
+#toast{position:absolute;display:block;left:50%;bottom:102px;transform:translateX(-50%);padding:8px 15px;background:#142237;color:white;font-size:13px;border-radius:10px;text-align:center}
+@media(min-width:1150px) and (min-height:870px){section{padding:28px}#info{padding-top:25px}#signals{gap:10px}.note{padding:14px}.specs{row-gap:22px}}
+@media(max-width:1160px){#help{display:none}.views{right:19px;top:19px}section{padding:18px 19px}}
+@media(max-height:780px){section{padding-top:13px;padding-bottom:13px}.note{margin-top:9px;padding:7px 10px}h3{margin-top:12px}.specs{row-gap:11px;margin-top:11px}#size{padding-bottom:16px}#dock{bottom:19px}.meta{top:20px}}
+@media(max-width:900px) and (min-width:801px){.meta p{font-size:12px}#viewLabel{display:none}.views{gap:5px}.views button{padding:0 7px}.meta{left:18px}}
+@media(max-width:800px){
+header{height:56px;padding:0 15px}.brand{font-size:16px}.brand svg{width:30px;height:30px;margin-right:8px}.crumb,.more{display:none}
+.actions{gap:5px}.actions button{padding:0 9px}.actions #export{padding:0 12px}
+main{display:block;height:auto;min-height:0}#stage{height:clamp(407px,60dvh,640px)}aside{overflow:visible;display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);border-left:none}section{padding:17px 20px}#finder{grid-column:span 2}#info{padding-right:18px}#size{border-left:1px solid var(--line)}
+.meta{left:18px;top:18px}h1{font-size:23px}.meta p{font-size:12px}.views{top:16px;right:16px;gap:6px}#dock{bottom:16px;padding:4px;gap:0}.views button{padding:0 8px}.search input{font-size:16px}.search input::placeholder{font-size:14px}.filters button{min-height:34px}#dock button{width:39px;height:39px}#dock #zoom{width:48px}
+}
+@media(max-width:560px){
+aside{display:block}#size{border-left:0}.meta p,.views #viewLabel{display:none}h1{font-size:clamp(17px,5vw,25px)}.kicker{font-size:10px}.views{gap:5px;right:12px}.views button,.views #expand{height:36px}.views #expand{width:36px}.views .pop button{padding:0 12px}
+#dock button{width:clamp(32px,9.5vw,43px)}#dock #zoom{width:42px;font-size:12px}.sep{margin:0 3px}section{padding:16px}.step button{width:39px;height:35px}.search{margin:12px 0}#stage{height:clamp(385px,54dvh,550px)}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="flex">
+  <div class="brand flex"><svg aria-hidden="true" viewBox="0 0 36 36"><path d="M18 1 34 10 18 19 2 10Z" fill="#1857d8"/><path d="M2 14 18 23 34 14V19L18 28 2 19Z" fill="#4c89fc"/><path d="M2 22 18 31 34 22V27L18 36 2 27Z" fill="#16357b"/><path d="m12 10 6-3.3 6 3.3-6 3.3z" fill="white"/></svg>芯片工坊</div>
+  <span class="crumb">3D 封装查看器</span>
+  <div class="actions flex">
+    <button id="about" aria-label="模型说明"><i data-i="info"></i><span class="more">模型说明</span></button>
+    <div class="menu"><button id="export" aria-controls="outputs" aria-expanded="false"><i data-i="save"></i>导出<i data-i="down"></i></button>
+    <div class="pop" id="outputs" hidden>
+      <button id="glb"><i data-i="iso"></i>三维模型<small>GLB</small></button>
+      <button id="png"><i data-i="picture"></i>当前视图<small>PNG</small></button>
+      <button id="csv"><i data-i="grid"></i>引脚清单<small>CSV</small></button>
+    </div></div>
+  </div>
+</header>
+<main>
+<div id="stage">
+  <canvas id="ground" aria-hidden="true"></canvas>
+  <canvas id="solid" aria-hidden="true"></canvas>
+  <canvas id="touch" tabindex="0" aria-label="STM32F407ZGT6 三维模型。拖动旋转，滚轮缩放，按住 Shift 拖动平移，点选引脚。方向键旋转，数字 0 复位。"></canvas>
+  <div class="meta"><div class="kicker flex">LQFP144</div><h1>STM32F407ZGT6</h1><p>Arm Cortex-M4F<span>·</span>168 MHz<span>·</span>1 MB Flash</p></div>
+  <div class="views flex">
+    <div class="menu"><button class="glass" id="view" aria-label="选择视角" aria-controls="viewsList" aria-expanded="false"><i data-i="iso"></i><span id="viewLabel">立体视图</span><i data-i="down"></i></button>
+      <div class="pop" id="viewsList" hidden>
+        <button data-view="iso"><i data-i="iso"></i>立体视图<small>1</small></button>
+        <button data-view="top"><i data-i="top"></i>俯视图<small>2</small></button>
+        <button data-view="side"><i data-i="side"></i>侧视图<small>3</small></button>
+        <button data-view="bottom"><i data-i="bottom"></i>底视图<small>4</small></button>
+      </div>
+    </div>
+    <button class="glass" id="expand" title="放大工作区" aria-label="放大工作区"><i data-i="full"></i></button>
+  </div>
+  <div class="glass flex" id="dock" role="group" aria-label="模型工具"></div>
+  <div id="help"><i data-i="mouse"></i>拖动旋转 · 滚轮缩放</div>
+  <div id="tip" hidden></div><output id="toast" hidden></output>
+</div>
+<aside aria-label="引脚与封装">
+  <section id="finder">
+    <div class="flex spread"><h2>引脚检索</h2><span class="sub" id="count">144 个引脚</span></div>
+    <div class="search"><i data-i="search"></i><input autocomplete="off" spellcheck="false" id="query" placeholder="搜索脚号、名称或功能" aria-label="搜索脚号、名称或功能" aria-controls="results"><button id="clear" aria-label="清除搜索">/</button><div id="results" class="pop" hidden></div></div>
+    <div class="filters" id="filters"></div>
+  </section>
+  <section id="info">
+    <div class="flex spread"><h2>选中引脚</h2><div class="flex step"><button id="prev" title="上一个引脚" aria-label="上一个引脚"><i data-i="prev"></i></button><button id="next" title="下一个引脚" aria-label="下一个引脚"><i data-i="next"></i></button></div></div>
+    <div aria-live="polite"><div class="flex pinname"><span class="number" id="number"></span><strong id="name"></strong><span id="type"></span></div>
+    <p id="desc"></p><div id="board" class="note" hidden></div><div id="alt"><h3>功能与复用</h3><div id="signals"></div></div></div>
+  </section>
+  <section id="size">
+    <div class="flex spread"><h2>封装尺寸</h2><span class="sub mono">mm</span></div>
+    <dl class="specs"><div><dt>塑封体</dt><dd>20 × 20</dd></div><div><dt>含引脚外廓</dt><dd>22 × 22</dd></div><div><dt>引脚间距</dt><dd>0.50</dd></div><div><dt>总高上限</dt><dd>1.60</dd></div></dl>
+  </section>
+</aside>
+</main>
+
+<dialog id="guide">
+ <div class="flex spread"><h2>模型说明</h2><button id="close" aria-label="关闭"><i data-i="x"></i></button></div>
+ <p><b>STM32F407ZGT6 · LQFP144</b><br>从顶面看，定位圆点旁为 1 脚，沿逆时针方向连续编号，每边 36 脚。橙色标记选中脚，筛选结果用分组颜色标出。</p>
+ <p><b>操作</b><br>拖动旋转，滚轮或双指缩放。按住 Shift 或用右键拖动平移。点击引脚查看详情，双击空白适配视图。按 / 搜索，方向键旋转，1–4 切换视图，0 还原。</p>
+ <p><b>尺寸与数据</b><br>依据 ST 的 STM32F405xx / 407xx 数据手册 Doc ID 022152 Rev 2 图 12、表 6、7、88。第 105 脚采用图 12 与表 7 的 PA13。模型取塑封厚 1.40 mm、离板 0.10 mm、引脚宽 0.22 mm、厚 0.14 mm。倒角、弯折和丝印为示意，尺寸按毫米建模。GLB 使用米为单位。</p>
+ <p>复用功能为节选。板级用途摘自本项目 NOH-MI 硬件约束，点击或搜索不会访问设备。制板与接线前请核对<a href="https://www.st.com/resource/en/datasheet/stm32f407zg.pdf" target="_blank" rel="noopener noreferrer">原厂数据手册</a>和实物版本。</p>
+</dialog>
+<script>
+'use strict';
+(()=>{
+const $=id=>document.getElementById(id);
+const icons={
+ iso:'M12 2 3 7v10l9 5 9-5V7z M3 7l9 5 9-5M12 12v10',
+ top:'M3 3h18v18H3z M8 8h8v8H8z',bottom:'M4 4h16v16H4z M4 9l5-5M4 15 15 4M5 20 20 5M11 20l9-9M17 20l3-3',
+ side:'M2 9h20v6H2zM4 5h16M4 19h16',down:'m6 9 6 6 6-6',prev:'m14 6-6 6 6 6',next:'m10 6 6 6-6 6',
+ x:'M6 6l12 12M18 6 6 18',minus:'M5 12h14',plus:'M5 12h14M12 5v14',
+ fit:'M3 9V4h5M16 4h5v5M21 15v5h-5M8 20H3v-5M8 8h8v8H8z',
+ full:'M8 4H4v4M16 4h4v4M4 16v4h4M20 16v4h-4',shrink:'M4 8h4V4M16 4v4h4M4 16h4v4M20 16h-4v4',
+ spin:'M3.5 8C6 5 16 5 20 9s-1 9-8 9S1 15 2 12M3 4v5h5M12 11v3',
+ pause:'M9 5v14M15 5v14',rule:'M2 16 16 2l6 6L8 22zM6 12l3 3m1-7 3 3m1-7 3 3',
+ reset:'M4 10a8.5 8.5 0 1 1 1.9 8M4 4v6h6',
+ info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v5M12 7.5v.3',
+ search:'M17 10A7 7 0 1 1 3 10a7 7 0 1 1 14 0M15 15l6 6',save:'M12 3v12M7 10l5 5 5-5M4 15v5h16v-5',
+ mouse:'M5 9a7 7 0 0 1 14 0v6a7 7 0 0 1-14 0zM12 6v4',grid:'M3 4h18v16H3zM3 9h18M3 14h18M9 9v11',
+ picture:'M3 4h18v16H3zM3 17l6-6 4 4 3-3 5 5M16 8v.4',
+ chip:'M5 5h14v14H5zM9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3'
+};
+const icon=n=>'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[n]+'"/></svg>';
+document.querySelectorAll('[data-i]').forEach(el=>el.outerHTML=icon(el.dataset.i));
+$('dock').innerHTML=[['minus','缩小'],['zoom','缩放至 100%'],['plus','放大'],null,['fit','适配视图'],['spin','自动旋转'],['rule','尺寸标注'],null,['reset','还原视角']].map(item=>item?'<button id="'+item[0]+'" aria-label="'+item[1]+'" data-tip="'+item[1]+'">'+(item[0]==='zoom'?'100%':icon(item[0]))+'</button>':'<span class="sep"></span>').join('');
+const names=[
+ 'PE2 PE3 PE4 PE5 PE6 VBAT PC13 PC14 PC15 PF0 PF1 PF2 PF3 PF4 PF5 VSS VDD PF6 PF7 PF8 PF9 PF10 PH0 PH1 NRST PC0 PC1 PC2 PC3 VDD VSSA VREF+ VDDA PA0 PA1 PA2',
+ 'PA3 VSS VDD PA4 PA5 PA6 PA7 PC4 PC5 PB0 PB1 PB2 PF11 PF12 VSS VDD PF13 PF14 PF15 PG0 PG1 PE7 PE8 PE9 VSS VDD PE10 PE11 PE12 PE13 PE14 PE15 PB10 PB11 VCAP_1 VDD',
+ 'PB12 PB13 PB14 PB15 PD8 PD9 PD10 PD11 PD12 PD13 VSS VDD PD14 PD15 PG2 PG3 PG4 PG5 PG6 PG7 PG8 VSS VDD PC6 PC7 PC8 PC9 PA8 PA9 PA10 PA11 PA12 PA13 VCAP_2 VSS VDD',
+ 'PA14 PA15 PC10 PC11 PC12 PD0 PD1 PD2 PD3 PD4 PD5 VSS VDD PD6 PD7 PG9 PG10 PG11 PG12 PG13 PG14 VSS VDD PG15 PB3 PB4 PB5 PB6 PB7 BOOT0 PB8 PB9 PE0 PE1 PDR_ON VDD'
+].join(' ').split(' ');
+// Selected alternate and analog functions. The second field is the signal label.
+const signals={"PA0":[[1,"TIM2_CH1 · TIM2_ETR"],[2,"TIM5_CH1"],[3,"TIM8_ETR"],[7,"USART2_CTS"],[8,"UART4_TX"],[11,"ETH_MII_CRS"],[-1,"ADC123_IN0 · WKUP"]],
+"PA1":[[1,"TIM2_CH2"],[2,"TIM5_CH2"],[7,"USART2_RTS"],[8,"UART4_RX"],[11,"ETH_MII_RX_CLK · ETH_RMII_REF_CLK"],[-1,"ADC123_IN1"]],
+"PA2":[[1,"TIM2_CH3"],[2,"TIM5_CH3"],[3,"TIM9_CH1"],[7,"USART2_TX"],[11,"ETH_MDIO"],[-1,"ADC123_IN2"]],
+"PA3":[[1,"TIM2_CH4"],[2,"TIM5_CH4"],[3,"TIM9_CH2"],[7,"USART2_RX"],[10,"OTG_HS_ULPI_D0"],[11,"ETH_MII_COL"],[-1,"ADC123_IN3"]],
+"PA4":[[5,"SPI1_NSS"],[6,"SPI3_NSS · I2S3_WS"],[7,"USART2_CK"],[12,"OTG_HS_SOF"],[13,"DCMI_HSYNC"],[-1,"ADC12_IN4 · DAC1_OUT"]],
+"PA5":[[1,"TIM2_CH1 · TIM2_ETR"],[3,"TIM8_CH1N"],[5,"SPI1_SCK"],[10,"OTG_HS_ULPI_CK"],[-1,"ADC12_IN5 · DAC2_OUT"]],
+"PA6":[[1,"TIM1_BKIN"],[2,"TIM3_CH1"],[3,"TIM8_BKIN"],[5,"SPI1_MISO"],[9,"TIM13_CH1"],[13,"DCMI_PIXCLK"],[-1,"ADC12_IN6"]],
+"PA7":[[1,"TIM1_CH1N"],[2,"TIM3_CH2"],[3,"TIM8_CH1N"],[5,"SPI1_MOSI"],[9,"TIM14_CH1"],[11,"ETH_MII_RX_DV · ETH_RMII_CRS_DV"],[-1,"ADC12_IN7"]],
+"PA8":[[0,"MCO1"],[1,"TIM1_CH1"],[4,"I2C3_SCL"],[7,"USART1_CK"],[10,"OTG_FS_SOF"]],
+"PA9":[[1,"TIM1_CH2"],[4,"I2C3_SMBA"],[7,"USART1_TX"],[13,"DCMI_D0"],[-1,"OTG_FS_VBUS"]],
+"PA10":[[1,"TIM1_CH3"],[7,"USART1_RX"],[10,"OTG_FS_ID"],[13,"DCMI_D1"]],
+"PA11":[[1,"TIM1_CH4"],[7,"USART1_CTS"],[9,"CAN1_RX"],[10,"OTG_FS_DM"]],
+"PA12":[[1,"TIM1_ETR"],[7,"USART1_RTS"],[9,"CAN1_TX"],[10,"OTG_FS_DP"]],
+"PA13":[[0,"JTMS-SWDIO"]],
+"PA14":[[0,"JTCK-SWCLK"]],
+"PA15":[[0,"JTDI"],[1,"TIM2_CH1 · TIM2_ETR"],[5,"SPI1_NSS"],[6,"SPI3_NSS · I2S3_WS"]],
+"PB0":[[1,"TIM1_CH2N"],[2,"TIM3_CH3"],[3,"TIM8_CH2N"],[10,"OTG_HS_ULPI_D1"],[11,"ETH_MII_RXD2"],[-1,"ADC12_IN8"]],
+"PB1":[[1,"TIM1_CH3N"],[2,"TIM3_CH4"],[3,"TIM8_CH3N"],[10,"OTG_HS_ULPI_D2"],[11,"ETH_MII_RXD3"],[12,"OTG_HS_INTN"],[-1,"ADC12_IN9"]],
+"PB2":[[-1,"BOOT1"]],
+"PB3":[[0,"JTDO · TRACESWO"],[1,"TIM2_CH2"],[5,"SPI1_SCK"],[6,"SPI3_SCK · I2S3_CK"]],
+"PB4":[[0,"NJTRST"],[2,"TIM3_CH1"],[5,"SPI1_MISO"],[6,"SPI3_MISO"],[7,"I2S3ext_SD"]],
+"PB5":[[2,"TIM3_CH2"],[4,"I2C1_SMBA"],[5,"SPI1_MOSI"],[6,"SPI3_MOSI · I2S3_SD"],[9,"CAN2_RX"],[10,"OTG_HS_ULPI_D7"],[11,"ETH_PPS_OUT"],[13,"DCMI_D10"]],
+"PB6":[[2,"TIM4_CH1"],[4,"I2C1_SCL"],[7,"USART1_TX"],[9,"CAN2_TX"],[13,"DCMI_D5"]],
+"PB7":[[2,"TIM4_CH2"],[4,"I2C1_SDA"],[7,"USART1_RX"],[12,"FSMC_NL"],[13,"DCMI_VSYNC"]],
+"PB8":[[2,"TIM4_CH3"],[3,"TIM10_CH1"],[4,"I2C1_SCL"],[9,"CAN1_RX"],[11,"ETH_MII_TXD3"],[12,"SDIO_D4"],[13,"DCMI_D6"]],
+"PB9":[[2,"TIM4_CH4"],[3,"TIM11_CH1"],[4,"I2C1_SDA"],[5,"SPI2_NSS · I2S2_WS"],[9,"CAN1_TX"],[12,"SDIO_D5"],[13,"DCMI_D7"]],
+"PB10":[[1,"TIM2_CH3"],[4,"I2C2_SCL"],[5,"SPI2_SCK · I2S2_CK"],[7,"USART3_TX"],[10,"OTG_HS_ULPI_D3"],[11,"ETH_MII_RX_ER"]],
+"PB11":[[1,"TIM2_CH4"],[4,"I2C2_SDA"],[7,"USART3_RX"],[10,"OTG_HS_ULPI_D4"],[11,"ETH_MII_TX_EN · ETH_RMII_TX_EN"]],
+"PB12":[[1,"TIM1_BKIN"],[4,"I2C2_SMBA"],[5,"SPI2_NSS · I2S2_WS"],[7,"USART3_CK"],[9,"CAN2_RX"],[10,"OTG_HS_ULPI_D5"],[11,"ETH_MII_TXD0 · ETH_RMII_TXD0"],[12,"OTG_HS_ID"]],
+"PB13":[[1,"TIM1_CH1N"],[5,"SPI2_SCK · I2S2_CK"],[7,"USART3_CTS"],[9,"CAN2_TX"],[10,"OTG_HS_ULPI_D6"],[11,"ETH_MII_TXD1 · ETH_RMII_TXD1"],[-1,"OTG_HS_VBUS"]],
+"PB14":[[1,"TIM1_CH2N"],[3,"TIM8_CH2N"],[5,"SPI2_MISO"],[6,"I2S2ext_SD"],[7,"USART3_RTS"],[9,"TIM12_CH1"],[12,"OTG_HS_DM"]],
+"PB15":[[1,"TIM1_CH3N"],[3,"TIM8_CH3N"],[5,"SPI2_MOSI · I2S2_SD"],[9,"TIM12_CH2"],[12,"OTG_HS_DP"]],
+"PC0":[[10,"OTG_HS_ULPI_STP"],[-1,"ADC123_IN10"]],
+"PC1":[[11,"ETH_MDC"],[-1,"ADC123_IN11"]],
+"PC2":[[5,"SPI2_MISO"],[6,"I2S2ext_SD"],[10,"OTG_HS_ULPI_DIR"],[11,"ETH_MII_TXD2"],[-1,"ADC123_IN12"]],
+"PC3":[[5,"SPI2_MOSI · I2S2_SD"],[10,"OTG_HS_ULPI_NXT"],[-1,"ADC123_IN13"]],
+"PC4":[[11,"ETH_MII_RXD0 · ETH_RMII_RXD0"],[-1,"ADC12_IN14"]],
+"PC5":[[11,"ETH_MII_RXD1 · ETH_RMII_RXD1"],[-1,"ADC12_IN15"]],
+"PC6":[[2,"TIM3_CH1"],[3,"TIM8_CH1"],[5,"I2S2_MCK"],[8,"USART6_TX"],[12,"SDIO_D6"],[13,"DCMI_D0"]],
+"PC7":[[2,"TIM3_CH2"],[3,"TIM8_CH2"],[6,"I2S3_MCK"],[8,"USART6_RX"],[12,"SDIO_D7"],[13,"DCMI_D1"]],
+"PC8":[[2,"TIM3_CH3"],[3,"TIM8_CH3"],[8,"USART6_CK"],[12,"SDIO_D0"],[13,"DCMI_D2"]],
+"PC9":[[0,"MCO2"],[2,"TIM3_CH4"],[3,"TIM8_CH4"],[4,"I2C3_SDA"],[5,"I2S_CKIN"],[12,"SDIO_D1"],[13,"DCMI_D3"]],
+"PC10":[[6,"SPI3_SCK · I2S3_CK"],[7,"USART3_TX"],[8,"UART4_TX"],[12,"SDIO_D2"],[13,"DCMI_D8"]],
+"PC11":[[6,"SPI3_MISO · I2S3ext_SD"],[7,"USART3_RX"],[8,"UART4_RX"],[12,"SDIO_D3"],[13,"DCMI_D4"]],
+"PC12":[[6,"SPI3_MOSI · I2S3_SD"],[7,"USART3_CK"],[8,"UART5_TX"],[12,"SDIO_CK"],[13,"DCMI_D9"]],
+"PC14":[[-1,"OSC32_IN"]],
+"PC15":[[-1,"OSC32_OUT"]],
+"PD0":[[9,"CAN1_RX"],[12,"FSMC_D2"]],
+"PD1":[[9,"CAN1_TX"],[12,"FSMC_D3"]],
+"PD2":[[2,"TIM3_ETR"],[8,"UART5_RX"],[12,"SDIO_CMD"],[13,"DCMI_D11"]],
+"PD3":[[7,"USART2_CTS"],[12,"FSMC_CLK"]],
+"PD4":[[7,"USART2_RTS"],[12,"FSMC_NOE"]],
+"PD5":[[7,"USART2_TX"],[12,"FSMC_NWE"]],
+"PD6":[[7,"USART2_RX"],[12,"FSMC_NWAIT"]],
+"PD7":[[7,"USART2_CK"],[12,"FSMC_NE1 · FSMC_NCE2"]],
+"PD8":[[7,"USART3_TX"],[12,"FSMC_D13"]],
+"PD9":[[7,"USART3_RX"],[12,"FSMC_D14"]],
+"PD10":[[7,"USART3_CK"],[12,"FSMC_D15"]],
+"PD11":[[7,"USART3_CTS"],[12,"FSMC_A16"]],
+"PD12":[[2,"TIM4_CH1"],[7,"USART3_RTS"],[12,"FSMC_A17"]],
+"PD13":[[2,"TIM4_CH2"],[12,"FSMC_A18"]],
+"PD14":[[2,"TIM4_CH3"],[12,"FSMC_D0"]],
+"PD15":[[2,"TIM4_CH4"],[12,"FSMC_D1"]],
+"PE0":[[2,"TIM4_ETR"],[12,"FSMC_NBL0"],[13,"DCMI_D2"]],
+"PE1":[[12,"FSMC_NBL1"],[13,"DCMI_D3"]],
+"PE2":[[0,"TRACECLK"],[11,"ETH_MII_TXD3"],[12,"FSMC_A23"]],
+"PE3":[[0,"TRACED0"],[12,"FSMC_A19"]],
+"PE4":[[0,"TRACED1"],[12,"FSMC_A20"],[13,"DCMI_D4"]],
+"PE5":[[0,"TRACED2"],[3,"TIM9_CH1"],[12,"FSMC_A21"],[13,"DCMI_D6"]],
+"PE6":[[0,"TRACED3"],[3,"TIM9_CH2"],[12,"FSMC_A22"],[13,"DCMI_D7"]],
+"PE7":[[1,"TIM1_ETR"],[12,"FSMC_D4"]],
+"PE8":[[1,"TIM1_CH1N"],[12,"FSMC_D5"]],
+"PE9":[[1,"TIM1_CH1"],[12,"FSMC_D6"]],
+"PE10":[[1,"TIM1_CH2N"],[12,"FSMC_D7"]],
+"PE11":[[1,"TIM1_CH2"],[12,"FSMC_D8"]],
+"PE12":[[1,"TIM1_CH3N"],[12,"FSMC_D9"]],
+"PE13":[[1,"TIM1_CH3"],[12,"FSMC_D10"]],
+"PE14":[[1,"TIM1_CH4"],[12,"FSMC_D11"]],
+"PE15":[[1,"TIM1_BKIN"],[12,"FSMC_D12"]],
+"PF0":[[4,"I2C2_SDA"],[12,"FSMC_A0"]],
+"PF1":[[4,"I2C2_SCL"],[12,"FSMC_A1"]],
+"PF2":[[4,"I2C2_SMBA"],[12,"FSMC_A2"]],
+"PF3":[[12,"FSMC_A3"],[-1,"ADC3_IN9"]],
+"PF4":[[12,"FSMC_A4"],[-1,"ADC3_IN14"]],
+"PF5":[[12,"FSMC_A5"],[-1,"ADC3_IN15"]],
+"PF6":[[3,"TIM10_CH1"],[12,"FSMC_NIORD"],[-1,"ADC3_IN4"]],
+"PF7":[[3,"TIM11_CH1"],[12,"FSMC_NREG"],[-1,"ADC3_IN5"]],
+"PF8":[[9,"TIM13_CH1"],[12,"FSMC_NIOWR"],[-1,"ADC3_IN6"]],
+"PF9":[[9,"TIM14_CH1"],[12,"FSMC_CD"],[-1,"ADC3_IN7"]],
+"PF10":[[12,"FSMC_INTR"],[-1,"ADC3_IN8"]],
+"PF11":[[13,"DCMI_D12"]],
+"PF12":[[12,"FSMC_A6"]],
+"PF13":[[12,"FSMC_A7"]],
+"PF14":[[12,"FSMC_A8"]],
+"PF15":[[12,"FSMC_A9"]],
+"PG0":[[12,"FSMC_A10"]],
+"PG1":[[12,"FSMC_A11"]],
+"PG2":[[12,"FSMC_A12"]],
+"PG3":[[12,"FSMC_A13"]],
+"PG4":[[12,"FSMC_A14"]],
+"PG5":[[12,"FSMC_A15"]],
+"PG6":[[12,"FSMC_INT2"]],
+"PG7":[[8,"USART6_CK"],[12,"FSMC_INT3"]],
+"PG8":[[8,"USART6_RTS"],[11,"ETH_PPS_OUT"]],
+"PG9":[[8,"USART6_RX"],[12,"FSMC_NE2 · FSMC_NCE3"]],
+"PG10":[[12,"FSMC_NCE4_1 · FSMC_NE3"]],
+"PG11":[[11,"ETH_MII_TX_EN · ETH_RMII_TX_EN"],[12,"FSMC_NCE4_2"]],
+"PG12":[[8,"USART6_RTS"],[12,"FSMC_NE4"]],
+"PG13":[[8,"USART6_CTS"],[11,"ETH_MII_TXD0 · ETH_RMII_TXD0"],[12,"FSMC_A24"]],
+"PG14":[[8,"USART6_TX"],[11,"ETH_MII_TXD1 · ETH_RMII_TXD1"],[12,"FSMC_A25"]],
+"PG15":[[8,"USART6_CTS"],[13,"DCMI_D13"]],
+"PH0":[[-1,"OSC_IN"]],
+"PH1":[[-1,"OSC_OUT"]]};
+const notes={
+ PE2:'KEY1 · 用户按键，低电平按下',PA0:'KEY0 · 唤醒按键，低电平按下',PG6:'KEY2 · 用户按键，低电平按下',
+ PF9:'LED0 · 暖白色状态灯',PF10:'LED1 · 蓝色状态灯',PA8:'MOS1 · 负载控制',PC7:'MOS2 · 负载控制',
+ PB0:'OLED_SCLK · 显示屏时钟（按驱动映射）',PB1:'OLED_RST · 显示屏复位预留，当前驱动未用',PB2:'OLED_DC · 数据与命令选择',PC13:'OLED_CS · 显示屏片选',PF11:'OLED_SDIN · 显示屏串行数据输入',
+ PA9:'USART1_TX · 调试串口发送',PA10:'USART1_RX · 调试串口接收',PA13:'SWDIO · ST-LINK 调试数据',PA14:'SWCLK · ST-LINK 调试时钟',
+ PB10:'USART3_TX · 连接 ESP-12F 接收端',PB11:'USART3_RX · 连接 ESP-12F 发送端',PG15:'WIFI_RESET · ESP-12F 复位',
+ PB8:'I2C1_SCL · SHT31 时钟，板级复用需核实',PB9:'I2C1_SDA · SHT31 数据',PC6:'SHT31_ALERT · 告警信号，当前未使用'
+};
+const special={
+ VBAT:'后备域电源',VDD:'数字电源',VSS:'数字地',VSSA:'模拟地',VDDA:'模拟电源','VREF+':'模拟参考电压正端',
+ VCAP_1:'内部稳压器外接电容端 1',VCAP_2:'内部稳压器外接电容端 2',
+ PDR_ON:'内部电源监控控制输入',NRST:'低电平有效的外部复位端',BOOT0:'启动模式选择输入'
+};
+const groups=[['全部','#aab4bf'],['GPIO','#1264d8'],['电源','#db4058'],['接地','#6561ca'],['控制','#008675']];
+const pins=names.map((name,i)=>{
+ const io=/^P[A-H]\d/.test(name),group=io?1:name.startsWith('VSS')?3:name[0]==='V'?2:4;
+ const desc=io?'GPIO '+name[1]+' 端口第 '+name.slice(2)+' 位':special[name];
+ const functions=signals[name]||[],note=notes[name]||'';
+ return {i,num:i+1,name,group,desc,note,functions,side:Math.floor(i/36),
+   keywords:[name,desc,note,groups[group][0],...functions.map(a=>a[1])].join(' ').toUpperCase()};
+});
+const {sin,cos,PI,hypot,abs,max,min,round,floor}=Math;
+const clamp=(v,a,b)=>max(a,min(b,v));
+const all=pins.map(p=>p.num), mobile=()=>innerWidth<=800;
+let chosen=1,hot=0,group=0,found=all,matches=new Set(all),query='',toastTimer;
+function toast(msg){$('toast').hidden=false;$('toast').textContent=msg;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,2200)}
+
+
+// Coordinates in mm. Top view is +X to the right, +Y toward pin 36, +Z up.
+const vector=(a,b)=>a.map((v,i)=>v-b[i]);
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+function unit(a){const l=hypot(...a)||1;return a.map(v=>v/l)}
+function at(i,r,z,t=(i%36-17.5)*.5){
+ switch(floor(i/36)){case 0:return [-r,t,z];case 1:return [t,r,z];case 2:return [r,-t,z];default:return [-t,-r,z]}
+}
+// Each face is shared by the viewport, the offline fallback and the GLB exporter.
+const parts=Array.from({length:145},()=>[]);
+function face(id,kind,verts,n){
+ let normal=unit(cross(vector(verts[1],verts[0]),vector(verts[2],verts[0])));
+ if(dot(normal,n)<0){verts.reverse();normal=normal.map(v=>-v)}
+ parts[id].push({verts,normal,kind,id});
+}
+function ring(r,z,cut){
+ return [[-r+cut,-r,z],[r-cut,-r,z],[r,-r+cut,z],[r,r-cut,z],[r-cut,r,z],[-r+cut,r,z],[-r,r-cut,z],[-r,-r+cut,z]];
+}
+const shell=[[9.82,.10,.18],[9.90,.16,.16],[9.99,.67,.16],[10,.70,.16],[10,.89,.16],[9.98,.95,.16],[9.88,1.43,.19],[9.79,1.50,.20]].map(a=>ring(...a));
+face(0,2,shell[0].slice(),[0,0,-1]);
+for(let k=1;k<shell.length;k++){
+ const a=shell[k-1],b=shell[k];
+ for(let j=0;j<8;j++){
+   const m=(j+1)%8;
+   face(0,1,[a[j],a[m],b[m],b[j]],[a[j][0]+a[m][0],a[j][1]+a[m][1],0]);
+ }
+}
+face(0,0,shell.at(-1).slice(),[0,0,1]);
+// A continuous metal ribbon follows a double bend, with 0.22 x 0.14 mm cross section.
+const path=[[9.945,.80],[10.055,.80]];
+function arc(x,z,r,a,b){
+ for(let j=1;j<=6;j++){const w=a+(b-a)*j/6;path.push([x+r*cos(w),z+r*sin(w)])}
+}
+arc(10.055,.675,.125,PI/2,.18);
+path.push([10.398-.14*cos(.18),.249-.14*sin(.18)]);
+arc(10.398,.249,.14,PI+.18,1.5*PI-.065);
+path.push([11,.0703]);
+const section=path.map(([r,z],k)=>{
+ const [dr,dz]=unit(vector(path[min(path.length-1,k+1)],path[max(0,k-1)]));
+ return [[-.11,.07],[.11,.07],[.11,-.07],[-.11,-.07]].map(([t,h])=>[min(11,r-h*dz),max(0,z+h*dr),t]);
+});
+for(let i=0;i<144;i++){
+ const rib=section.map(row=>row.map(([r,z,s])=>at(i,r,z,(i%36-17.5)*.5+s)));
+ for(let j=1;j<rib.length;j++){
+  const a=rib[j-1],b=rib[j],mid=at(i,(path[j-1][0]+path[j][0])/2,(path[j-1][1]+path[j][1])/2);
+  for(let k=0;k<4;k++){
+   const m=(k+1)%4,v=[a[k],b[k],b[m],a[m]];
+   face(i+1,3,v,vector(mid.map((_,h)=>(v[0][h]+v[2][h])/2),mid));
+  }
+ }
+ face(i+1,3,rib.at(-1).slice(),at(i,1,0,0));
+ face(i+1,3,rib[0].slice(),at(i,-1,0,0));
+}
+const faces=parts.flat();
+function makeTexture(){
+ const c=document.createElement('canvas');c.width=c.height=1536;
+ const ctx=c.getContext('2d'),w=c.width;
+ let seed=109274;const rand=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
+ const im=ctx.createImageData(w,w);
+ for(let i=0;i<im.data.length;i+=4){
+   const u=(rand()+rand()+rand()-1.5)*16;
+   im.data[i]=41+u;im.data[i+1]=44+u;im.data[i+2]=48+u;im.data[i+3]=255;
+ }
+ ctx.putImageData(im,0,0);ctx.scale(w/20,w/20);
+ function recess(x,y,r){
+   const g=ctx.createLinearGradient(x,y-r,x,y+r);
+   g.addColorStop(0,'#191d23');g.addColorStop(.19,'#23262a');g.addColorStop(.76,'#33383c');g.addColorStop(.95,'#555a5e');g.addColorStop(1,'#202326');
+   ctx.beginPath();ctx.arc(x,y,r,0,PI*2);ctx.fillStyle=g;ctx.fill();
+ }
+ recess(1.55,1.55,.54);
+ ctx.fillStyle='rgba(208,210,203,.83)';ctx.strokeStyle='rgba(208,210,203,.8)';
+ function mark(str,x,y,h,wide,weight='500',family='monospace'){
+   ctx.save();ctx.translate(x,y);ctx.scale(.01,.01);ctx.font=weight+' '+h*100+'px '+family;
+   ctx.scale(wide*100/ctx.measureText(str).width,1);ctx.fillText(str,0,0);ctx.restore();
+ }
+ // Stylised laser marking, without serial, lot or manufacturing codes.
+ ctx.save();ctx.translate(3.6,3.92);ctx.transform(.052,0,-.017,.052,0,0);
+ const logo=new Path2D('M5 0H89V9H73V40H62V9H21Q15 9 18 13L33 29Q39 37 32 40H0V31H22L8 16Q0 8 5 0M33 12H58V40H39Q44 34 39 28L28 16Q25 12 33 12');
+ ctx.fill(logo);ctx.restore();
+ mark('ARM',13.21,5.84,1.55,3.12,'700','Arial');
+ mark('STM32F407',3.38,9.15,2.12,12.98);
+ mark('ZGT6',3.38,11.60,2.12,5.77);
+ ctx.globalAlpha=.76;
+ mark('LQFP144',3.44,15.37,1.10,5.31);
+ ctx.lineWidth=.055;ctx.beginPath();ctx.arc(10.32,14.94,.73,0,PI*2);ctx.stroke();
+ mark('e3',9.87,15.19,.73,.88,'500','Arial');
+ ctx.globalAlpha=.7;
+ for(let y=0;y<16;y++)for(let x=0;x<16;x++){
+  if(x===0||y===15||(x===15?y%2:y===0?x%2:rand()>.5))ctx.fillRect(13.58+x*.164,13.21+y*.164,.15,.15);
+ }
+ return c;
+}
+const texture=makeTexture();
+let W=1,H=1,dpr=1,s=1,ox=0,oy=0,c=1,v=0,u=1,f=0;
+let yaw=-.49,tilt=.695,zoom=1,px=0,py=0,spin=false,dims=false,frame=0,anim=null,last=0;
+let body=$('solid');
+const view=$('touch'),base=$('ground'),ctx=view.getContext('2d'),bg=base.getContext('2d');
+function project([x,y,z]){
+ const h=v*x+c*y;
+ return [ox+s*(c*x-v*y),oy+s*(u*h-f*(z-.75)),f*h+u*(z-.75)];
+}
+function camera(){
+ c=cos(yaw);v=sin(yaw);u=cos(tilt);f=sin(tilt);
+ const short=W<560, top=short?62:100,bot=short?70:84;
+ const ex=11*max(abs(c),abs(v))+8.88*min(abs(c),abs(v));
+ const ey=ex*abs(u)+.75*abs(f);
+ const sr=min((W-(short?36:100))/(ex*2),(H-top-bot)/max(ey*2,5));
+ const defaultFit=min((W-(short?36:115))/28,(H-top-bot)/max(6,30*abs(u)+1.5*abs(f)));
+ s=max(1,(spin?defaultFit:min(sr,defaultFit*1.52))*(dims?.855:1)*zoom);
+ ox=W/2+px;oy=H/2+(top-bot)/2+py;
+ $('zoom').textContent=round(zoom*100)+'%';
+ document.querySelector('.meta').style.opacity=zoom>1.23||abs(py)>30?'0':'1';
+}
+
+
+// Orthographic projection and studio lighting. Each lead is individually selectable.
+function prepareGPU(){
+ const gl=body.getContext('webgl',{alpha:true,antialias:true,preserveDrawingBuffer:true,premultipliedAlpha:true});
+ if(!gl)return null;
+ const shader=(type,src)=>{
+   const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);
+   if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));
+   return sh;
+ };
+ const vs=shader(gl.VERTEX_SHADER,`
+ attribute vec3 pos,normal,col;
+ attribute float mat;
+ uniform vec4 rot,projection;
+ varying vec3 N,local,tint;
+ varying float m;
+ vec3 rotate(vec3 p){
+   vec2 xy=vec2(dot(p.xy,vec2(rot.x,-rot.y)),dot(p.xy,rot.yx));
+   return vec3(xy.x,xy.y*rot.z-p.z*rot.w,xy.y*rot.w+p.z*rot.z);
+ }
+ void main(){
+   vec3 w=rotate(pos-vec3(0.,0.,.75));
+   gl_Position=vec4(projection.xy*w.xy+projection.zw,-w.z/32.,1.);
+   N=rotate(normal);local=pos;m=mat;tint=col;
+ }`);
+ const fs=shader(gl.FRAGMENT_SHADER,`
+ precision highp float;
+ varying vec3 N,local,tint;
+ varying float m;
+ uniform sampler2D label;
+ void main(){
+   vec3 n=normalize(N), color;
+   vec3 r=reflect(vec3(0.,0.,-1.),n);
+   vec3 key=normalize(vec3(-.45,-.75,.85));
+   float lit=dot(n,key);
+   float rim=pow(1.-abs(n.z),3.);
+   vec2 uv=local.xy*.05+.5;
+   if(m<.5){
+     color=texture2D(label,uv).rgb;
+     color*=.79+.26*max(lit,0.)+.20*(1.-uv.y)-.13*uv.x;
+     color+=vec3(.045,.049,.057)*pow(max(.0,1.-distance(uv,vec2(.18,.14))),2.)+.05*rim;
+   }else if(m<2.5){
+     float speck=fract(sin(dot(floor(uv*1300.),vec2(63.215,19.341)))*3847.234);
+     color=vec3(.128,.138,.157)*(.80+.39*lit)+.016*(speck-.5);
+     if(m<1.5){
+       color+=vec3(.20,.21,.23)*pow(max(0.,dot(r,key)),9.)+.021*rim;
+       color*=.80+.20*smoothstep(.12,.97,local.z);
+     } else {
+       float dist=length(abs(local.xy)-vec2(7.85));
+       color+=.015*smoothstep(.59,.65,dist)-.03*smoothstep(.64,.69,dist)+.016*smoothstep(.69,.74,dist);
+     }
+   }else{
+     float shine=exp(-pow(abs(r.x*.68+r.y*.72+.43)*3.6,2.));
+     float edge=exp(-pow(abs(r.y-.57)*6.,2.));
+     float foot=max(abs(local.x),abs(local.y));
+     float b=.53+.29*lit+.32*shine+.40*edge+.14*rim+.096*sin(local.x*.54-local.y*.46);
+     b*=.75+.25*smoothstep(9.98,10.4,foot);
+     color=vec3(.93,.98,1.05)*b;
+     if(tint.r>=.0)color=tint*(.76+.5*b)+.12*pow(shine,3.);
+   }
+   gl_FragColor=vec4(color,1.);
+ }`);
+ const program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+ gl.useProgram(program);
+ const loc=k=>gl.getUniformLocation(program,k);
+ const vertices=[],ranges=[];
+ for(const p of parts){
+  const first=vertices.length/7;
+  for(const m of p)for(let j=1;j<m.verts.length-1;j++)for(const t of [0,j,j+1])vertices.push(...m.verts[t],...m.normal,m.kind);
+  ranges.push([first,vertices.length/7]);
+ }
+ const count=vertices.length/7;
+ const attr=(name,size,stride,offset)=>{
+  const a=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(a);
+  gl.vertexAttribPointer(a,size,gl.FLOAT,false,stride*4,offset*4);
+ };
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.STATIC_DRAW);
+ attr('pos',3,7,0);attr('normal',3,7,3);attr('mat',1,7,6);
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());attr('col',3,3,0);
+ const colors=new Float32Array(count*3);let stamp='';
+ gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,texture);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
+ const rot=loc('rot'),projection=loc('projection');
+ return ()=>{
+   const key=[chosen,hot,group,query].join(':');
+   if(key!==stamp){
+     ranges.forEach(([first,end],i)=>{
+       const color=highlight(i);
+       const rgb=color?[1,3,5].map(n=>parseInt(color.slice(n,n+2),16)/255):[-1,-1,-1];
+       for(let j=first*3;j<end*3;j+=3)colors.set(rgb,j);
+     });
+     gl.bufferData(gl.ARRAY_BUFFER,colors,gl.DYNAMIC_DRAW);stamp=key;
+   }
+   gl.viewport(0,0,body.width,body.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+   gl.uniform4f(rot,c,v,u,f);gl.uniform4f(projection,2*s/W,-2*s/H,2*ox/W-1,1-2*oy/H);
+   gl.drawArrays(gl.TRIANGLES,0,count);
+ };
+}
+function highlight(id){
+ if(!id)return '';
+ if(id===chosen)return '#ff761f';
+ if(id===hot)return '#148afa';
+ if(matches.has(id)&&(query||group))return group?groups[group][1]:'#1767ef';
+ return '';
+}
+function poly(g,verts){
+ g.beginPath();g.moveTo(verts[0][0],verts[0][1]);
+ for(let i=1;i<verts.length;i++)g.lineTo(verts[i][0],verts[i][1]);g.closePath();
+}
+// Canvas 2D fallback uses the same projected faces when WebGL is unavailable.
+function software(){
+ const g=body.getContext('2d');
+ return ()=>{
+   g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+   const back=[],front=[],shellFaces=[];
+   for(const face of faces){
+     const [x,y,z]=face.normal,h=x*v+y*c,nz=f*h+u*z;
+     if(nz<.00001)continue;
+     const vs=face.verts.map(project),dep=(vs[0][2]+vs[2][2])/2;
+     const brightness=-(x*c-y*v)*.4-(u*h-f*z)*.56+nz*.7;
+     const layer=face.id===0?shellFaces:(dep<0?back:front);
+     layer.push({face,vs,dep,brightness});
+   }
+   function drawSet(items){
+     items.sort((a,b)=>a.dep-b.dep);
+     for(const {face,vs,brightness} of items){
+       const {id,kind}=face;
+       poly(g,vs);
+       if(kind===0){
+         g.save();g.clip();const p=project([-10,-10,1.5]);
+         g.transform(s*c,s*u*v,-s*v,s*u*c,p[0],p[1]);g.drawImage(texture,0,0,20,20);g.restore();
+       }else{
+         const k=round((id?144:33)+(id?82:15)*brightness);
+         g.fillStyle=highlight(id)||'rgb('+k+','+(k+4)+','+(k+10)+')';g.fill();
+         g.strokeStyle=g.fillStyle;g.lineWidth=.42;g.stroke();
+       }
+     }
+   }
+   drawSet(back);drawSet(shellFaces);drawSet(front);
+ };
+}
+let drawBody;
+function init(){
+ try{drawBody=prepareGPU()}catch(e){
+   console.warn(e);
+   const repl=body.cloneNode();body.replaceWith(repl);body=repl;
+ }
+ if(!drawBody)drawBody=software();
+ body.addEventListener('webglcontextrestored',()=>{drawBody=prepareGPU();refresh()});
+ body.addEventListener('webglcontextlost',e=>e.preventDefault());
+}
+
+
+function backdrop(){
+ const g=bg;g.setTransform(dpr,0,0,dpr,0,0);
+ const grad=g.createRadialGradient(W*.46,H*.41,0,W*.47,H*.47,max(W,H)*.8);
+ grad.addColorStop(0,'#fcfdff');grad.addColorStop(1,'#e9eef4');g.fillStyle=grad;g.fillRect(0,0,W,H);
+ g.fillStyle='#8d9fb538';
+ g.beginPath();
+ for(let y=H%40/2;y<H;y+=20)for(let x=W%40/2;x<W;x+=20){g.moveTo(x+.85,y);g.arc(x,y,.80,0,2*PI)}
+ g.fill();
+ // Two penumbrae and a denser contact shadow directly below each terminal.
+ const baseZ=u>0?0:1.54;
+ function shade(r,dy,blur,alpha){
+  g.save();g.translate(s*.16,dy*s);
+  g.filter='blur('+max(1,blur*s*dpr)+'px)';
+  g.fillStyle='rgba(22,36,54,'+alpha+')';
+  const shape=ring(r,baseZ,.4).map(project);poly(g,shape);g.fill();
+  g.restore();
+ }
+ if(abs(u)>.09){
+   shade(10.45,1.07,.89,.21);shade(10.20,.30,.28,.20);
+   if(u>0){
+     g.save();g.translate(.05*s,.085*s);g.filter='blur('+max(.6,s*dpr*.045)+'px)';
+     g.fillStyle='rgba(24,35,49,.33)';g.beginPath();
+     for(const p of pins){
+       const t=(p.i%36-17.5)*.5;
+       for(const [j,[r,o]] of [[10,-.12],[11,-.12],[11,.12],[10,.12]].entries()){
+         const q=project(at(p.i,r,0,t+o));j?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);
+       }g.closePath();
+     }g.fill();g.restore();
+   }
+ }
+}
+function segment(a,b,col,width=1){
+ ctx.lineWidth=width;ctx.strokeStyle=col;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();
+}
+function circle(p,r,col){
+ ctx.beginPath();ctx.arc(p[0],p[1],r,0,PI*2);ctx.fillStyle=col;ctx.fill();
+}
+function boxLabel(x,y,text,outline,fg='#162236',size=12){
+ ctx.font='600 '+size+'px Consolas,monospace';ctx.textBaseline='middle';ctx.textAlign='center';
+ const w=ctx.measureText(text).width+18,h=size+13;
+ x=clamp(x,w/2+6,W-w/2-6);y=clamp(y,h/2+6,H-h/2-6);
+ ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h,6);ctx.fillStyle='#fffffffa';ctx.fill();
+ ctx.strokeStyle=outline;ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=fg;ctx.fillText(text,x,y+.5);
+}
+function ruler(a,b,d,txt){
+ const line='#3c6eaf';const p=project(a),q=project(b);
+ const l=hypot(q[0]-p[0],q[1]-p[1]);if(l<12)return;
+ const dx=(q[0]-p[0])/l,dy=(q[1]-p[1])/l;
+ const offset=(t,e)=>[t[0]-dy*e,t[1]+dx*e];
+ const r=offset(p,d),t=offset(q,d);
+ for(const w of [p,q])segment(w,offset(w,d+Math.sign(d)*6),'#6584a9a8');
+ segment(r,t,line);
+ for(const [end,sig] of [[r,1],[t,-1]]){
+   const start=[end[0]+sig*dx*7,end[1]+sig*dy*7];
+   segment(end,offset(start,2.7),line);segment(end,offset(start,-2.7),line);
+ }
+ boxLabel((r[0]+t[0])/2,(r[1]+t[1])/2,txt,'#aac0de','#1b539a',11);
+}
+function dimension(){
+ if(abs(sin(yaw))>.001||abs(sin(2*tilt))>.001)return;
+ if(abs(u)>.35){
+   ruler([-11,-8.75,.1],[11,-8.75,.1],-(s*2.2+21),'22.00 mm');
+   ruler([-10,9.8,1.5],[10,9.8,1.5],s*1.4+19,'20.00 mm');
+ }else{
+   ruler([-11,9,.07],[11,9,.07],s*1.2+18,'22.00 mm');
+   ruler([10,9,0],[10,9,1.5],s*1.5+32,'1.50 mm');
+ }
+}
+function axes(){
+ if(W<650||H<490)return;
+ const origin=[W-60,H-59];
+ const points=[['X',[1,0,0],'#c84134'],['Y',[0,1,0],'#14825d'],['Z',[0,0,1],'#2364d8']];
+ const p=project([0,0,0]);ctx.font='bold 11px Consolas,monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+ for(const [t,a,col] of points){
+   const q=project(a),x=(q[0]-p[0])/s,y=(q[1]-p[1])/s;if(hypot(x,y)<.16)continue;
+   const end=[origin[0]+26*x,origin[1]+26*y];segment(origin,end,col,1.8);circle(end,2.2,col);
+   ctx.fillStyle=col;ctx.fillText(t,origin[0]+38*x,origin[1]+38*y);
+ }
+ circle(origin,3.3,'#586981');
+}
+let targets=[];
+function overlay(){
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+ targets=pins.map(p=>[project(at(p.i,10.07,.8)),project(at(p.i,10.4,.14)),project(at(p.i,10.94,.08))]);
+ axes();
+ if(dims){dimension();return}
+ if(!chosen)return;
+ const pin=pins[chosen-1],a=targets[chosen-1][2],start=project(at(chosen-1,10,.08));
+ if(a[0]<0||a[1]<0||a[0]>W||a[1]>H)return;
+ const sign=a[0]>ox?1:-1,delta=W<550?17:34;
+ const dx=(a[0]-start[0])/s,dy=(a[1]-start[1])/s;
+ const txt='#'+chosen+'  '+pin.name;
+ const w=txt.length*3.7+10;
+ let x=clamp(a[0]+sign*(delta+w)+dx*20,w+8,W-w-8),y=clamp(a[1]+dy*delta+(a[1]>oy?23:-23),72,H-89);
+ if(abs(x-a[0])<w+5&&abs(y-a[1])<29)y=a[1]+(a[1]>oy?-36:36);
+ const e=[a[0]+dx*delta,y];
+ ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(...a.slice(0,2));ctx.lineTo(...e);ctx.lineTo(x,y);
+ ctx.strokeStyle='#df601e';ctx.lineWidth=1.35;ctx.stroke();
+ circle(a,5.3,'#ffffff');circle(a,3.8,'#f16e27');
+ boxLabel(x,y,txt,'#ef935b','#a13a0b',W<550?11:12);
+}
+function draw(time){
+ frame=0;
+ if(anim){
+   const k=clamp((time-anim.time)/anim.duration,0,1),ease=k*k*(3-2*k);
+   [yaw,tilt,zoom,px,py]=anim.a.map((v,i)=>v+(anim.b[i]-v)*ease);
+   if(k===1)anim=null;
+ }
+ if(spin&&last)yaw+=min(45,time-last)*.00036;
+ last=time;camera();backdrop();drawBody();overlay();
+ if(spin||anim)refresh();
+}
+function refresh(){if(!frame)frame=requestAnimationFrame(draw)}
+function resize(){
+ const r=view.getBoundingClientRect();
+ W=r.width;H=r.height;dpr=min(2.5,max(1.35,window.devicePixelRatio),Math.sqrt(8e6/max(1,W*H)));
+ for(const el of [body,base,view]){el.width=round(W*dpr);el.height=round(H*dpr)}
+ refresh();
+}
+function hit(x,y,touch=false){
+ let best=touch?15:8,which=0;
+ for(const [i,ls] of targets.entries()){
+   for(let j=0;j<2;j++){
+     const a=ls[j],b=ls[j+1],dx=b[0]-a[0],dy=b[1]-a[1],t=clamp(((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1),0,1);
+     const dist=hypot(x-a[0]-dx*t,y-a[1]-dy*t);
+     if(abs(u)<.15&&a[2]<0)continue;
+     if(dist<best){best=dist;which=i+1}
+   }
+ }
+ return which;
+}
+
+
+function inspect(){
+ const pin=pins[chosen-1];
+ $('number').textContent='#'+String(chosen).padStart(3,'0');
+ $('name').textContent=pin.name;$('type').textContent=groups[pin.group][0];
+ $('desc').textContent=pin.desc+' · 俯视'+['左','下','右','上'][pin.side]+'侧第 '+(pin.i%36+1)+' 脚';
+ $('board').hidden=!pin.note;$('board').innerHTML='<b>'+icon('chip')+'NOH-MI 板载用途</b>'+pin.note;
+ $('alt').hidden=!pin.functions.length;
+ $('signals').innerHTML=pin.functions.map(([n,label])=>'<div class="channel"><em>'+(n<0?'附加':'AF'+n)+'</em><span>'+label+'</span></div>').join('');
+ $('prev').disabled=$('next').disabled=found.length<=1;refresh();
+}
+function clearHover(){hot=0;$('tip').hidden=true;view.style.cursor='';refresh()}
+function selectPin(n,move=true){
+ if(!n)return;
+ if(!matches.has(n))filter(0,'',false);
+ chosen=n;inspect();clearHover();spinning(false);
+ if(move){
+   if(dims)markDimensions(false);
+   const aim=project(at(n-1,10.7,.1));
+   if(aim[0]<15||aim[0]>W-15||aim[1]<65||aim[1]>H-78||abs(u)<.25)preset('top');
+ }
+}
+function step(dir){
+ if(!found.length)return;
+ const i=found.indexOf(chosen);selectPin(found[(i+dir+found.length)%found.length]);
+}
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+const input=$('query'),results=$('results');
+$('filters').innerHTML=groups.map(([label,color],i)=>'<button data-group="'+i+'">'+(i?'<span class="dot" style="--dot:'+color+'"></span>':'')+label+'</button>').join('');
+function filter(id,value,pick=true){
+ group=id;query=value.trim().toUpperCase();input.value=value;
+ const isNumber=/^#?\d+$/.test(query);
+ const q=query.replace(/^#/,'');
+ const score=p=>p.name===query||isNumber&&p.num===Number(q)?0:p.name.startsWith(q)?1:p.note.toUpperCase().includes(q)?2:3;
+ const relevant=p=>isNumber?p.num===Number(q):p.keywords.includes(query)||query==='SWD'&&p.name==='PA14'||query==='串口'&&p.functions.some(([,s])=>/U(S)?ART/.test(s));
+ found=pins.filter(p=>(!group||group===p.group)&&(!query||relevant(p))).sort((a,b)=>query?score(a)-score(b):0).map(p=>p.num);
+ matches=new Set(found);
+ $('count').textContent=found.length===144?'144 个引脚':'匹配 '+found.length+' / 144';
+ $('clear').innerHTML=query||group?icon('x'):'/';
+ $('filters').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===group&&!query));
+ if(found.length&&pick&&(query||!matches.has(chosen)))chosen=found[0];
+ results.replaceChildren();
+ if(!found.length){const p=document.createElement('p');p.textContent='无匹配引脚，请尝试 PA13 或 105';results.append(p)}
+ for(const n of found){
+   const p=pins[n-1],row=document.createElement('button');
+   const info=p.functions.find(a=>a[1].toUpperCase().includes(query));
+   row.innerHTML='<span>#'+n+'</span><b>'+p.name+'</b><small>'+(info?info[1]:p.note||p.desc)+'</small>';
+   row.onclick=()=>{results.hidden=true;selectPin(n)};results.append(row);
+ }
+ results.scrollTop=0;inspect();
+}
+$('filters').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const id=Number(b.dataset.group);filter(id===group?0:id,'');results.hidden=true;
+ if(group)selectPin(chosen);
+};
+input.addEventListener('input',()=>{filter(0,input.value);results.hidden=false});
+input.onfocus=()=>{if(query)results.hidden=false};
+input.onclick=()=>{results.hidden=false};
+input.onkeydown=e=>{
+ if(e.key==='Enter'&&found.length){
+   results.hidden=true;selectPin(chosen);input.blur();
+ }else if(['ArrowDown','ArrowUp'].includes(e.key)&&found.length){
+   e.preventDefault();step(e.key==='ArrowDown'?1:-1);results.hidden=false;
+   const i=found.indexOf(chosen);results.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+   results.children[i]?.scrollIntoView({block:'nearest'});
+ }else if(e.key==='Escape'){results.hidden=true;input.blur()}
+};
+$('clear').onclick=()=>{if(query||group){filter(0,'');results.hidden=true}else input.focus()};
+function closePop(){
+ for(const id of ['export','view']){$($(id).getAttribute('aria-controls')).hidden=true;$(id).setAttribute('aria-expanded','false')}
+ results.hidden=true;
+}
+for(const id of ['export','view'])$(id).onclick=()=>{
+ const b=$(id),target=$(b.getAttribute('aria-controls')),show=target.hidden;
+ closePop();target.hidden=!show;b.setAttribute('aria-expanded',show);
+};
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.menu,.search'))closePop()});
+document.addEventListener('focusin',e=>{if(!e.target.closest('.menu,.search'))closePop()});
+$('about').onclick=()=>{closePop();$('guide').showModal()};
+$('close').onclick=()=>$('guide').close();
+const presets={iso:[-.49,.695,'立体视图'],top:[0,0,'俯视图'],side:[0,PI/2,'侧视图'],bottom:[0,PI,'底视图']};
+function spinning(on){
+ spin=on;last=0;if(spin)anim=null;
+ $('spin').setAttribute('aria-pressed',spin);$('spin').innerHTML=icon(spin?'pause':'spin');
+ $('spin').dataset.tip=spin?'暂停旋转':'自动旋转';$('spin').setAttribute('aria-label',$('spin').dataset.tip);refresh();
+}
+function markDimensions(on){
+ dims=on;$('rule').setAttribute('aria-pressed',on);refresh();
+}
+function preset(mode){
+ spinning(false);closePop();clearHover();
+ const [a,b,label]=presets[mode];
+ $('viewLabel').textContent=label;
+ if(dims&&mode!=='side'&&mode!=='top')markDimensions(false);
+ const closest=(from,to)=>to+round((from-to)/(PI*2))*PI*2;
+ anim={time:performance.now(),duration:matchMedia('(prefers-reduced-motion: reduce)').matches?1:330,
+  a:[yaw,tilt,zoom,px,py],b:[closest(yaw,a),closest(tilt,b),1,0,0]};
+ refresh();
+}
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>preset(b.dataset.view));
+function fit(){zoom=1;px=py=0;anim=null;refresh()}
+function reset(){markDimensions(false);preset('iso')}
+function constrain(){px=clamp(px,-s*11-W*.16,s*11+W*.16);py=clamp(py,-s*11-H*.16,s*11+H*.16)}
+function scale(factor,x=W/2,y=H/2){
+ anim=null;
+ const next=clamp(zoom*factor,.42,6);
+ px+=(x-ox)*(1-next/zoom);py+=(y-oy)*(1-next/zoom);
+ zoom=next;constrain();clearHover();
+}
+$('minus').onclick=()=>scale(1/1.2);$('plus').onclick=()=>scale(1.2);$('zoom').onclick=fit;
+$('reset').onclick=reset;$('fit').onclick=fit;
+$('spin').onclick=()=>{markDimensions(false);spinning(!spin);$('viewLabel').textContent='自由视图'};
+$('rule').onclick=()=>{
+ const on=!dims;markDimensions(on);
+ if(on)preset(abs(u)<.2?'side':'top');
+};
+$('expand').onclick=()=>{
+ const large=document.body.classList.toggle('large');
+ $('expand').innerHTML=icon(large?'shrink':'full');$('expand').title=large?'退出大图':'放大工作区';
+ $('expand').setAttribute('aria-label',$('expand').title);resize();
+};
+function orbit(dx,dy){
+ anim=null;spinning(false);markDimensions(false);
+ yaw+=dx*.008;tilt-=dy*.008;$('viewLabel').textContent='自由视图';refresh();
+}
+const pointers=new Map();
+let moved=false,pan=false,lastGap=0;
+function coord(e){const b=view.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]}
+view.oncontextmenu=e=>e.preventDefault();
+view.onpointerdown=e=>{
+ if(e.button!==0&&e.button!==2&&e.button!==1)return;
+ view.setPointerCapture(e.pointerId);view.classList.add('drag');
+ pointers.set(e.pointerId,coord(e));moved=pointers.size>1;pan=e.shiftKey||e.button!==0;
+ if(pointers.size===2)lastGap=hypot(...vector(...pointers.values()));
+ anim=null;spinning(false);clearHover();
+};
+view.onpointermove=e=>{
+ const [x,y]=coord(e),old=pointers.get(e.pointerId);
+ if(!old){
+   if(e.pointerType==='touch'||pointers.size||spin||anim)return;
+   const id=hit(x,y);
+   if(!id){if(hot)clearHover();return}
+   hot=id;view.style.cursor='pointer';const tip=$('tip');
+   tip.textContent='#'+id+'  '+names[id-1];tip.hidden=false;
+   tip.style.left=clamp(x+15,5,W-tip.offsetWidth-5)+'px';tip.style.top=max(y-39,7)+'px';refresh();return;
+ }
+ const dx=x-old[0],dy=y-old[1];if(!moved&&hypot(dx,dy)<3)return;
+ moved=true;pointers.set(e.pointerId,[x,y]);
+ if(pointers.size===2){
+   const [a,b]=pointers.values(),gap=hypot(...vector(a,b));
+   if(lastGap>0)scale(gap/lastGap,(a[0]+b[0])/2,(a[1]+b[1])/2);
+   lastGap=gap;px+=dx/2;py+=dy/2;constrain();
+ }else if(pan||e.shiftKey){px+=dx;py+=dy;constrain();refresh()}
+ else orbit(dx,dy);
+};
+view.onpointerup=e=>{
+ if(!moved&&!pan&&pointers.has(e.pointerId))selectPin(hit(...coord(e),e.pointerType==='touch'));
+ pointers.delete(e.pointerId);if(!pointers.size)view.classList.remove('drag');
+};
+view.onlostpointercapture=view.onpointercancel=e=>{pointers.delete(e.pointerId);if(!pointers.size)view.classList.remove('drag')};
+view.onpointerleave=clearHover;view.ondblclick=fit;
+view.addEventListener('wheel',e=>{e.preventDefault();scale(Math.exp(-clamp(e.deltaY,-150,150)*.0016),...coord(e))},{passive:false});
+document.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey||e.target===input||$('guide').open)return;
+ const key=e.key;
+ if(key==='Escape'){closePop();if(document.body.classList.contains('large'))$('expand').click();return}
+ if(key==='/'){e.preventDefault();input.focus();input.select();return}
+ if(key==='0')reset();else if(/^[1-4]$/.test(key))preset(Object.keys(presets)[+key-1]);
+ else if(key==='+'||key==='=')scale(1.2);else if(key==='-')scale(1/1.2);
+ else if(key.startsWith('Arrow')){e.preventDefault();orbit(key==='ArrowRight'?12:key==='ArrowLeft'?-12:0,key==='ArrowUp'?-12:key==='ArrowDown'?12:0)}
+});
+
+
+function save(blob,ext){
+ const a=document.createElement('a'),url=URL.createObjectURL(blob);
+ a.href=url;a.download='STM32F407ZGT6-LQFP144.'+ext;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+ closePop();toast('已生成 '+ext.toUpperCase()+' 文件');
+}
+$('png').onclick=()=>{
+ clearHover();camera();backdrop();drawBody();overlay();
+ const snap=document.createElement('canvas');snap.width=view.width;snap.height=view.height;
+ const g=snap.getContext('2d');for(const layer of [base,body,view])g.drawImage(layer,0,0);
+ if(zoom<=1.23&&abs(py)<=30){
+   g.scale(dpr,dpr);g.font='bold 18px Arial';g.fillStyle='#162236';g.fillText('STM32F407ZGT6',21,31);
+   g.font='13px Consolas,monospace';g.fillStyle='#365d92';g.fillText('LQFP144   /   0.50 mm',21,51);
+ }
+ snap.toBlob(blob=>blob?save(blob,'png'):toast('浏览器无法输出图片'),'image/png');
+};
+$('csv').onclick=()=>{
+ const rows=[['脚号','引脚名','俯视方位','分类','说明','板级用途','复用功能节选','引脚端 X / mm','引脚端 Y / mm']];
+ for(const p of pins){
+   const [x,y]=at(p.i,11,0);
+   rows.push([p.num,p.name,['左','下','右','上'][p.side],groups[p.group][0],p.desc,p.note,
+    p.functions.map(([a,label])=>(a>=0?'AF'+a+' ':'')+label).join(' | '),x.toFixed(2),(-y).toFixed(2)]);
+ }
+ const csv=rows.map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n');
+ save(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}),'csv');
+};
+// glTF 2.0 · right-handed axes, +Y up, one node per lead. Coordinates in meters.
+async function glb(){
+ const data={asset:{version:'2.0',generator:'STM32F407ZGT6 package viewer'},scene:0,scenes:[{nodes:[0]}],
+   nodes:[{name:'STM32F407ZGT6_LQFP144',children:[]}],meshes:[],buffers:[],bufferViews:[],accessors:[],
+   materials:[
+    {name:'Laser marking',pbrMetallicRoughness:{baseColorTexture:{index:0},metallicFactor:0,roughnessFactor:.81}},
+    {name:'Molding compound',pbrMetallicRoughness:{baseColorFactor:[.021,.025,.03,1],metallicFactor:0,roughnessFactor:.82}},
+    {name:'Tin finish',pbrMetallicRoughness:{baseColorFactor:[.62,.66,.72,1],metallicFactor:.76,roughnessFactor:.27}}
+   ],textures:[{source:0}],images:[]};
+ const bins=[];let size=0;
+ function block(typed,attr=false){
+   const item={buffer:0,byteOffset:size,byteLength:typed.byteLength};
+   if(attr)item.target=34962;
+   bins.push([typed,size]);size+=(typed.byteLength+3)&~3;
+   return data.bufferViews.push(item)-1;
+ }
+ function attribute(values,width,bounds=false){
+   const arr=new Float32Array(values);
+   const acc={bufferView:block(arr,true),componentType:5126,count:arr.length/width,type:'VEC'+width};
+   if(bounds){
+     acc.min=[Infinity,Infinity,Infinity];acc.max=[-Infinity,-Infinity,-Infinity];
+     arr.forEach((v,i)=>{const k=i%3;acc.min[k]=min(v,acc.min[k]);acc.max[k]=max(v,acc.max[k])});
+   }
+   return data.accessors.push(acc)-1;
+ }
+ const img=await new Promise(r=>texture.toBlob(r,'image/png'));
+ data.images.push({bufferView:block(new Uint8Array(await img.arrayBuffer())),mimeType:'image/png'});
+ for(const [i,part] of parts.entries()){
+   const name=i?'Pin_'+String(i).padStart(3,'0')+'_'+names[i-1]:'LQFP144_Body';
+   const primitives=[];
+   for(const mat of i?[2]:[0,1]){
+     const pos=[],nor=[],tex=[];
+     for(const m of part){
+       if((m.kind===3?2:m.kind===0?0:1)!==mat)continue;
+       const [a,b,c]=m.normal;
+       for(let t=1;t<m.verts.length-1;t++)for(const k of [0,t+1,t]){
+         const [x,y,z]=m.verts[k];pos.push(x*.001,z*.001,y*.001);nor.push(a,c,b);
+         if(!mat)tex.push(x/20+.5,y/20+.5);
+       }
+     }
+     const attributes={POSITION:attribute(pos,3,true),NORMAL:attribute(nor,3)};
+     if(!mat)attributes.TEXCOORD_0=attribute(tex,2);
+     primitives.push({attributes,material:mat});
+   }
+   const mesh=data.meshes.push({name,primitives})-1;
+   data.nodes[0].children.push(data.nodes.push({mesh,name})-1);
+ }
+ data.buffers.push({byteLength:size});
+ const json=new TextEncoder().encode(JSON.stringify(data)),jLen=(json.byteLength+3)&~3;
+ const buf=new ArrayBuffer(28+jLen+size),bytes=new Uint8Array(buf),dv=new DataView(buf);
+ const put=(p,v)=>dv.setUint32(p,v,true);
+ put(0,0x46546c67);put(4,2);put(8,buf.byteLength);put(12,jLen);put(16,0x4e4f534a);
+ bytes.fill(32,20,20+jLen);bytes.set(json,20);put(20+jLen,size);put(24+jLen,0x004e4942);
+ for(const [a,k] of bins)bytes.set(new Uint8Array(a.buffer,a.byteOffset,a.byteLength),28+jLen+k);
+ return new Blob([buf],{type:'model/gltf-binary'});
+}
+$('glb').onclick=async()=>{
+ $('glb').disabled=true;
+ try{save(await glb(),'glb')}catch(e){console.error(e);toast('导出未完成，请重试')}finally{$('glb').disabled=false}
+};
+init();resize();filter(0,'');markDimensions(false);spinning(false);
+new ResizeObserver(resize).observe(view);
+window.addEventListener('resize',resize);
+})();
+</script>
+</body>
+</html>

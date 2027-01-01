@@ -1,0 +1,32 @@
+OLED-01 / isolated opi / return-to-host verification
+Host alias opi (opi-korea), directory /tmp/oled01-dev.sunBxdac/roundtrip
+Original report: report.txt
+Uploaded copies: 5 sources, 3 images, SHA256SUMS and report.txt.
+sha256sum -c ../SHA256SUMS
+cmp SHA256SUMS ../SHA256SUMS
+cmp report.txt ../report.txt
+Python stdlib Intel HEX parse: length, checksum, linear base, contiguous data, entry and EOF; compare BIN.
+In fresh reproduce/ with only the five source files: sh build.sh > second-report.txt
+sha256sum -c ../../SHA256SUMS
+cmp second-report.txt ../../report.txt
+
+start.S: OK
+sram.ld: OK
+probe.c: OK
+verify.py: OK
+build.sh: OK
+probe.bin: OK
+probe.hex: OK
+probe.elf: OK
+Intel HEX records verified, 1440 bytes contiguous, entry 0x20010201
+ROM candidate packet plan (no I/O) [('0x20010000', 256), ('0x20010100', 256), ('0x20010200', 256), ('0x20010300', 256), ('0x20010400', 256), ('0x20010500', 160)]
+start.S: OK
+sram.ld: OK
+probe.c: OK
+verify.py: OK
+build.sh: OK
+probe.bin: OK
+probe.hex: OK
+probe.elf: OK
+rebuilt opi copies and reports byte-identical
+exit_code=0

@@ -1,0 +1,5 @@
+# 真实密钥与三元组绝不入库
+aliyun_env.json
+_ego/
+screenshots/*.txt
+*.bak

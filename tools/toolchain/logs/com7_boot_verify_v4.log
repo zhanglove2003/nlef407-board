@@ -1,0 +1,89 @@
+*************************************************************
+
+                               __                       __
+      ____   ___  _      __   / /  ____ _   ____   ____/ /
+     / __ \ / _ \| | /| / /  / /  / __ `/  / __ \ / __  / 
+    / / / //  __/| |/ |/ /  / /  / /_/ /  / / / // /_/ /  
+   /_/ /_/ \___/ |__/|__/  /_/   \__,_/  /_/ /_/ \__,_/   
+
+         Welcome to use NLEF407 board!
+             Systerm version: OpenHarmony 4.0 Release
+             User    version: 1.0.0.0
+             Systerm Clock  : 168000000
+*************************************************************
+entering kernel init...
+hilog will init.
+
+hievent will init.
+
+hievent init success.
+[HDF:E/HDF_LOG_TAG]DeviceManagerStart in
+fs[i].lfs_cfg.partNo:0
+01-01 00:00:00.114 0 188 D 0/HIVIEW: log limit init success.
+ethernet osThreadNew...
+ethernet osThreadNew Ok
+01-01 00:00:00.229 0 188 I 1/SAMGR: Bootstrap core services(count:3).
+01-01 00:00:00.236 0 188 I 1/SAMGR: Init service:0x80560e0
+01-01 00:00:00.242 0 188 I 1/SAMGR: Init service:0x80560ec
+01-01 00:00:00.249 0 188 I 1/SAMGR: Init service:0x8066b6c
+Entering scheduler
+01-01 00:00:00.258 0 132 I 1/SAMGR: Init service 0x80560ec <time: 0ms> success!
+OHOS # 01-01 00:00:00.268 0 252 I 1/SAMGR: Init service 0x80560e0 <time: 10ms> success!
+EthernetClient start
+start Wifi config task...
+start Wifi-AP config task...
+hiview init success.
+01-01 00:00:00.290 0 12 I 1/SAMGR: Init service 0x8066b6c <time: 32ms> success!
+01-01 00:00:00.299 0 12 I 1/SAMGR: Initialized all core system services!
+Run task coldchain not block, Task id is 12
+
+01-01 00:00:02.331 0 252 I 1/SAMGR: Bootstrap system and application services(count:0).
+01-01 00:00:02.342 0 252 I 1/SAMGR: Initialized all system and application services!
+01-01 00:00:02.352 0 252 I 1/SAMGR: Bootstrap dynamic registered services(count:0).
+
+========== coldchain monitor start ==========
+[coldchain/drv] I2C1 probe SHT31 0x44: ACK
+[coldchain/drv] I2C1 probe LIS2DH12 0x19: ACK WHO_AM_I=0x33
+[coldchain/drv] I2C1 probe NFC(NT3H) 0x55: ACK
+[HDF:E/I2C_HAL]I2cHalRead: HAL_I2C_Master_Receive timeout
+
+[coldchain/drv] I2C1 scan found: 0x44 0x19 0x55
+[coldchain/drv] init done: sht31=1 lis2dh12=1 nfc=1 pwm=1
+[coldchain/mon] init done, thresholds T[2.0,30.0] tilt<=35.0
+[coldchain/mqtt] wifi connecting ssid=OPI ...
+[coldchain] thresholds: T[2.0, 30.0]C tilt_max=35.0 deg, report=2000ms
+[coldchain] shell: e coldchain_debug (inject demo data), send NFC UNLOCK:2026 to unlock
+[coldchain/mon] task start: tick=50ms sample=500ms report=2000ms
+Auto link wifi...
+
+
+WIFI Ver:V1.0.0.0
+
+WIFI Enable
+
+WIFI Start connect (ssid:OPI pwd:<REDACTED>)
+WIFI-STA INFO:
+ip........................10.216.52.53
+netmask...................255.255.255.0
+gw........................10.216.52.189
+dns.......................10.216.52.189
+mac.......................08:F9:E0:4E:B5:51
+WIFI Connect (ssid:OPI pwd:<REDACTED>) Success
+WIFI LINK STATE: Connected!
+[coldchain/mqtt] wifi connected
+[coldchain/mqtt] connecting k1i59vmknRQ.iot-as-mqtt.cn-shanghai.aliyuncs.com:1883 ...
+[coldchain/pub][offline][207] {"id":"1","version":"1.0","params":{"temp_raw":24.53,"temp_filtered":24.52,"humidity":33.67,"tilt_angle":0.23,"accel_g":1.01,"lock_state":0,"alarm_type":0,"buzzer_on":0},"method":"thing.event.property.post"}
+[MQTTConnect]c->keepAliveInterval = 60
+[coldchain/mqtt] mqtt connected, subscribed /sys/k1i59vmknRQ/coldchain01/thing/service/property/set
+[coldchain/mqtt] pub[207] {"id":"1","version":"1.0","params":{"temp_raw":24.50,"temp_filtered":24.51,"humidity":33.60,"tilt_angle":0.46,"accel_g":1.01,"lock_state":0,"alarm_type":0,"buzzer_on":0},"method":"thing.event.property.post"}
+[coldchain/mqtt] pub[207] {"id":"2","version":"1.0","params":{"temp_raw":24.49,"temp_filtered":24.51,"humidity":33.50,"tilt_angle":0.40,"accel_g":1.01,"lock_state":0,"alarm_type":0,"buzzer_on":0},"method":"thing.event.property.post"}
+[coldchain/mqtt] pub[207] {"id":"3","version":"1.0","params":{"temp_raw":24.52,"temp_filtered":24.50,"humidity":33.39,"tilt_angle":0.40,"accel_g":1.00,"lock_state":0,"alarm_type":0,"buzzer_on":0},"method":"thing.event.property.post"}
+[coldchain/mqtt] pub[207] {"id":"4","version":"1.0","params":{"temp_raw":24.50,"temp_filtered":24.50,"humidity":33.29,"tilt_angle":0.34,"accel_g":1.00,"lock_state":0,"alarm_type":0,"buzzer_on":0},"method":"thing.event.property.post"}
+[coldchain/mqtt] pub[207] {"id":"5","version":"1.0","params":{"temp_raw":24.52,"temp_filtered":24.50,"humidity":33.16,"tilt_angle":0.51,"accel_g":1.01,"lock_state":0,"alarm_type":0,"buzzer_on":0},"method":"thing.event.property.post"}
+[coldchain/mqtt] pub[207] {"id":"6","version":"1.0","params":{"temp_raw":24.52,"temp_filtered":24.50,"humidity":33.09,"tilt_angle":0.62,"accel_g":1.01,"lock_state":0,"alarm_type":0,"buzzer_on":0},"method":"thing.event.property.post"}
+example coldchain_net
+Run task coldchain_net not block, Task id is 17
+
+OHOS # [coldchain] mqtt=ONLINE state=0 alarm=0 buzzer=0 T=24.49 TF=24.50 H=33.0 tilt=0.2 acc=1.01g
+[coldchain/mqtt] pub[207] {"id":"7","version":"1.0","params":{"temp_raw":24.49,"temp_filtered":24.50,"humidity":33.03,"tilt_angle":0.23,"accel_g":1.01,"lock_state":0,"alarm_type":0,"buzzer_on":0},"method":"thing.event.property.post"}
+[coldchain/mqtt] pub[207] {"id":"8","version":"1.0","params":{"temp_raw":24.50,"temp_filtered":24.50,"humidity":32.99,"tilt_angle":0.29,"accel_g":1.00,"lock_state":0,"alarm_type":0,"buzzer_on":0},"method":"thing.event.property.post"}

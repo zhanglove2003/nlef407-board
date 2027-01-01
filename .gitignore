@@ -1,0 +1,50 @@
+# 密钥与设备三元组（禁止入库）
+cloud/aliyun_env.json
+firmware/device_triples.h
+firmware/device_triples.example.h.bak
+.env
+server/.env
+
+# 运行时产物
+server/data/*.db
+server/data/*.db-journal
+server/data/*.db-wal
+server/data/*.db-shm
+server/data/*.db*
+server/venv/
+**/__pycache__/
+*.py[cod]
+
+# 工具链下载与交叉编译中间产物（含编译期嵌入的 deviceSecret）
+tools/toolchain/arm-none-eabi-gcc/
+tools/toolchain/downloads/
+tools/toolchain/_dl/
+tools/toolchain/_tmp/
+tools/toolchain/_pydeps/
+tools/toolchain/_build_check/
+tools/toolchain/verify/
+tools/toolchain/verify/*.o
+tools/toolchain/out/
+tools/toolchain/flash/
+tools/toolchain/_pdftxt.txt
+
+# 子代理操作脚本与临时快照
+cloud/_ego/
+cloud/screenshots/*.txt
+docs/screenshots/*.txt
+
+# 根目录 pip / sqlite / pytest 临时文件
+/pip-build-tracker-*/
+/pip-ephem-wheel-cache-*/
+/pip-install-*/
+/pip-unpack-*/
+/tmp*/
+
+# 大型厂商资料与本机工具包（不入库；本地保留）
+资料/
+tools/flash/
+board-workspace/specs/原始资料/*.pdf
+board-workspace/specs/原始资料/*.docx
+board-workspace/specs/原始资料/*.xlsx
+
+tools/toolchain/build_output/

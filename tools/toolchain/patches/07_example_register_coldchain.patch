@@ -1,0 +1,11 @@
+--- /root/ohos/example_BUILD.gn.orig	2026-12-28 10:09:40.714024967 +0800
++++ device/board/newland/nlef407/example/BUILD.gn	2026-12-28 10:09:40.729767636 +0800
+@@ -17,6 +17,7 @@
+ module_group(module_name) {
+     modules = [ 
+         "A0_e_shell_list",
++        "C8_coldchain",
+         "B1_hello_world",
+     ]
+ }
+\ No newline at end of file

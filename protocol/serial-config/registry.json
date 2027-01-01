@@ -1,0 +1,349 @@
+{
+  "version": 1,
+  "schema": 1,
+  "profile": "sim-v1",
+  "commands": {
+    "HELLO": 1,
+    "PAIR": 2,
+    "CONFIRM": 3,
+    "GET_CAPS": 4,
+    "PING": 5,
+    "EXIT": 6,
+    "GET_CONFIG": 16,
+    "GET_STATUS": 17,
+    "BEGIN": 32,
+    "STAGE": 33,
+    "VALIDATE": 34,
+    "PREVIEW": 35,
+    "COMMIT": 36,
+    "ABORT": 37,
+    "TX_STATUS": 38,
+    "ROLLBACK": 48,
+    "FACTORY_RESET": 49,
+    "PUT_PART": 64,
+    "GET_PART": 65,
+    "FINISH_PARTS": 66,
+    "TEST_NETWORK": 80
+  },
+  "errors": {
+    "VERSION": 1,
+    "AUTH_REQUIRED": 2,
+    "INVALID_FIELD": 3,
+    "STALE_REV": 4,
+    "BUSY": 5,
+    "TX_UNKNOWN": 6,
+    "BAD_STATE": 7,
+    "TOO_LARGE": 8,
+    "BAD_SEQUENCE": 9,
+    "UNSUPPORTED": 10,
+    "BAD_PACKET": 11,
+    "NO_HISTORY": 12,
+    "TRANSFER": 13,
+    "TIMEOUT": 14,
+    "STORE_UNAVAILABLE": 15,
+    "BAD_CRC": 16
+  },
+  "fields": [
+    {
+      "id": 1,
+      "key": "ssid",
+      "label": "网络名称 SSID",
+      "initial": "模拟网络",
+      "type": "text",
+      "rules": [
+        1,
+        32
+      ]
+    },
+    {
+      "id": 2,
+      "key": "credential",
+      "label": "模拟口令已设置",
+      "initial": false,
+      "type": "bool",
+      "rules": []
+    },
+    {
+      "id": 3,
+      "key": "ip_mode",
+      "label": "地址分配",
+      "initial": "DHCP",
+      "type": "choice",
+      "rules": [
+        "DHCP",
+        "Static"
+      ]
+    },
+    {
+      "id": 4,
+      "key": "address",
+      "label": "IPv4 地址",
+      "initial": "192.0.2.20",
+      "type": "ipv4",
+      "rules": []
+    },
+    {
+      "id": 5,
+      "key": "prefix",
+      "label": "前缀长度",
+      "initial": 24,
+      "type": "int",
+      "rules": [
+        1,
+        30
+      ]
+    },
+    {
+      "id": 6,
+      "key": "gateway",
+      "label": "网关",
+      "initial": "192.0.2.1",
+      "type": "ipv4",
+      "rules": []
+    },
+    {
+      "id": 7,
+      "key": "dns",
+      "label": "DNS",
+      "initial": "192.0.2.53",
+      "type": "ipv4",
+      "rules": []
+    },
+    {
+      "id": 8,
+      "key": "host",
+      "label": "MQTT 主机",
+      "initial": "broker.invalid",
+      "type": "host",
+      "rules": []
+    },
+    {
+      "id": 9,
+      "key": "port",
+      "label": "MQTT 端口",
+      "initial": 8883,
+      "type": "int",
+      "rules": [
+        1,
+        65535
+      ]
+    },
+    {
+      "id": 10,
+      "key": "tls",
+      "label": "传输保护",
+      "initial": "TLS",
+      "type": "choice",
+      "rules": [
+        "TLS",
+        "Off"
+      ]
+    },
+    {
+      "id": 11,
+      "key": "period",
+      "label": "上报周期 (秒)",
+      "initial": 2,
+      "type": "int",
+      "rules": [
+        1,
+        3600
+      ]
+    },
+    {
+      "id": 12,
+      "key": "device",
+      "label": "设备别名",
+      "initial": "demo-01",
+      "type": "text",
+      "rules": [
+        1,
+        40
+      ]
+    },
+    {
+      "id": 13,
+      "key": "region",
+      "label": "区域标识",
+      "initial": "lab",
+      "type": "text",
+      "rules": [
+        1,
+        32
+      ]
+    },
+    {
+      "id": 14,
+      "key": "provider",
+      "label": "服务类型",
+      "initial": "Sandbox",
+      "type": "choice",
+      "rules": [
+        "Sandbox",
+        "Aliyun",
+        "Custom"
+      ]
+    },
+    {
+      "id": 15,
+      "key": "clock",
+      "label": "时钟源",
+      "initial": "Manual",
+      "type": "choice",
+      "rules": [
+        "Manual",
+        "RTC",
+        "NTP"
+      ]
+    },
+    {
+      "id": 16,
+      "key": "utc",
+      "label": "UTC 日期时间",
+      "initial": "2026-01-01T00:00:00Z",
+      "type": "utc",
+      "rules": []
+    },
+    {
+      "id": 17,
+      "key": "zone",
+      "label": "时区偏移 (分钟)",
+      "initial": 480,
+      "type": "int",
+      "rules": [
+        -720,
+        840
+      ]
+    },
+    {
+      "id": 18,
+      "key": "log",
+      "label": "日志等级",
+      "initial": "INFO",
+      "type": "choice",
+      "rules": [
+        "ERROR",
+        "WARN",
+        "INFO",
+        "DEBUG"
+      ]
+    },
+    {
+      "id": 19,
+      "key": "rate",
+      "label": "日志上限 (条/秒)",
+      "initial": 10,
+      "type": "int",
+      "rules": [
+        1,
+        100
+      ]
+    },
+    {
+      "id": 20,
+      "key": "temp_min",
+      "label": "温度下限 (°C)",
+      "initial": 200,
+      "type": "centi",
+      "rules": [
+        -4000,
+        12500
+      ]
+    },
+    {
+      "id": 21,
+      "key": "temp_max",
+      "label": "温度上限 (°C)",
+      "initial": 3000,
+      "type": "centi",
+      "rules": [
+        -4000,
+        12500
+      ]
+    },
+    {
+      "id": 22,
+      "key": "tilt",
+      "label": "倾角上限 (°)",
+      "initial": 3500,
+      "type": "centi",
+      "rules": [
+        500,
+        9000
+      ]
+    },
+    {
+      "id": 23,
+      "key": "offset",
+      "label": "温度偏移 (°C)",
+      "initial": 0,
+      "type": "centi",
+      "rules": [
+        -1000,
+        1000
+      ]
+    },
+    {
+      "id": 24,
+      "key": "humidity",
+      "label": "湿度偏移 (%RH)",
+      "initial": 0,
+      "type": "centi",
+      "rules": [
+        -2000,
+        2000
+      ]
+    },
+    {
+      "id": 25,
+      "key": "axis_x",
+      "label": "加速度 X 零偏 (mg)",
+      "initial": 0,
+      "type": "int",
+      "rules": [
+        -1000,
+        1000
+      ]
+    },
+    {
+      "id": 26,
+      "key": "axis_y",
+      "label": "加速度 Y 零偏 (mg)",
+      "initial": 0,
+      "type": "int",
+      "rules": [
+        -1000,
+        1000
+      ]
+    },
+    {
+      "id": 27,
+      "key": "axis_z",
+      "label": "加速度 Z 零偏 (mg)",
+      "initial": 0,
+      "type": "int",
+      "rules": [
+        -1000,
+        1000
+      ]
+    }
+  ],
+  "template": [
+    "port",
+    "tls",
+    "period",
+    "provider",
+    "clock",
+    "zone",
+    "log",
+    "rate",
+    "temp_min",
+    "temp_max",
+    "tilt",
+    "offset",
+    "humidity",
+    "axis_x",
+    "axis_y",
+    "axis_z"
+  ]
+}
