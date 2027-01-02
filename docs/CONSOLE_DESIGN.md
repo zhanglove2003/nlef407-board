@@ -1,6 +1,6 @@
 # Issue #4｜移动控制台与设备回执契约
 
-> 设计冻结稿；不是现有功能说明。以下新增实现、联调、测试、实板输出均 **UNTESTED**。
+> 设计与实现对照。验证分层见[验证状态矩阵](../board-workspace/verification-status.md)，主机通过不代表实板通过。 **仅限隔离实验**，见[安全边界](#音频与控制台安全边界)。
 
 ## 1. 目标与两轮审查
 
@@ -54,7 +54,7 @@
 
 |字段|类型与范围|语义|
 |---|---|---|
-|cmd_id|string 1..32 `[A-Za-z0-9_-]`|服务端缺省生成 16 hex，贯穿 HTTP、WS 和设备。|
+|cmd_id|string 1..32 `[A-Za-z0-9_-]`|Alink 动作必填；仅 HTTP 请求省略时服务端生成 16 位 hex。|
 |cmd_ttl_ms|int 1000..60000|默认 10000。|
 |state_version|int 0..2147483647|默认 0 不校验；正数不等于当前值则拒绝。|
 |cmd_led|int 0/1|关/开。|
@@ -94,8 +94,8 @@
 
 ### 4.3 时序规则
 
-- 平台 set 信封 `id` 对应 set_reply，200 只到受理/pending，400 为入口拒绝。`request_id` 是 HTTP 请求 UUID，不等同于平台信封 id。
-- 以 `cmd_id` 关联回执；每次接收恰发一次命令终态（1/2/3/5），仅排队或预缓冲才先报 accepted。QoS0 不保证送达，勿伪造成功。
+- 平台信封 `id` 关联 set_reply，200 只到受理。HTTP `request_id` 是独立的请求 UUID。缺少 `cmd_id` 的直发 Alink 动作在执行前拒收；可关联外层 `id` 时回 `set_reply.code=400`，不生成虚假执行终态。无法恢复外层 ID 或拒收队列也满时不保证有回复。
+- 已受理的动作以 `cmd_id` 关联一次命令终态（1/2/3/5），排队或预缓冲可先报 accepted；QoS 0 不保证送达，不能把入口拒收或无回执当成功。
 - 30 s 环形 8 条去重，执行中另保留；重复投递回 duplicate，不再驱动、不覆盖原终态。禁止 retained 和离线积压，特别是测试鸣叫。
 - TTL 从设备收到起算，`osKernelGetTickCount()` 毫秒，`(uint32_t)(now-start) >= ttl` 回绕安全；无可信 RTC，不用绝对时间。到期未执行回 expired。
 - TTL 无法识别到达前延迟，必须拒绝 retained、关闭离线重放。客户端比较 `(boot_id, state_version)`，同启动丢弃旧版本，换启动重建快照。
@@ -163,7 +163,7 @@
 |`GET /api/commands?limit=50`|返回 `{"commands":[...]}`，按创建时间倒序，范围 1..500。|
 |`GET /api/commands/{cmd_id}`|直接返回该 ID 的最新命令对象，未知 404。历史回执另存审计表。|
 |`GET /api/music/tracks`|可用曲目目录。|
-|`GET /api/music/stream/{track_id}`|按 AUDIO 设计文档取流，缺 ffmpeg 且无预编码资源时 503，控制仍可用。|
+|`GET /api/music/stream/{track_id}`|原生 8 kHz 单声道 PCM16 WAV 可直接分块编码；其他支持的输入需 ffmpeg，首块不可用时返回 503。|
 
 `/ws/realtime` 保留 telemetry/alarm，snapshot.data 增加最近 20 条 commands 及 music。新增帧用顶层 cmd 和 music，不套 data，ts 为 ISO 8601 UTC：
 ```jsonl
@@ -184,7 +184,7 @@ CREATE TABLE IF NOT EXISTS audit_log(id INTEGER PRIMARY KEY AUTOINCREMENT, ts RE
 
 ## 7. 最小安全边界
 
-可选 `CONSOLE_TOKEN`：设置后控制、音乐写接口和流必须提供 `X-Console-Token` 头，错误拒绝；未设置仅本机/演示并显式告警。
+`CONSOLE_TOKEN` 非空时，控制写入和取流要求有效 `X-Console-Token`，否则返回 401；令牌未配置时只允许本机访问这两类接口，非本机返回 403。只读接口与 WS 不受该令牌保护。
 每 IP 内存限流默认 60 请求/10 s，超限 429。授权失败及控制结果落审计库，不记录令牌。
 NFC URL 仅导航；流地址只含 track_id，限定可信 `CONSOLE_BASE_URL`，禁止携带凭据和任意重定向。生产登录、设备授权范围外 **UNTESTED**。
 
@@ -196,9 +196,15 @@ NFC URL 仅导航；流地址只含 track_id，限定可信 `CONSOLE_BASE_URL`�
 - `:605,671–677,847–865,937–938,1103–1145` 原 8 s、WS 和下发成功提示改为 5 s、兼容未知帧、health 探测 `/api/health` 和回执驱动；`?demo=1` 不联网。
 - 仅新 applied 事件触发 OLED 联动提示：开关灯“拉灯绳”、开关风扇“跑去按按钮”、播歌及外设状态。拒绝、超时和快照不播成功动画；板端动画由固件实现。
 
-## 9. 分阶段验收与风险（全部 **UNTESTED**）
+## 9. 分阶段验收与风险（实板 UNTESTED）
 
 1. 模拟器/Web：在 `server/` 用 `venv/Scripts/python.exe -m py_compile main.py db.py pipeline.py simulator.py aliyun_iot.py` 和 `venv/Scripts/python.exe -c "import main"`，复现 §5 八组、旧库、401/429、无 ffmpeg。
 2. 实板控制：主机假时钟测回绕、重复和租约；opi 整机链接，核对报警波形、风扇保护、云回执延迟与 QoS0 丢失。
 3. 配网和音乐：验证切网不重放、可信取流、无曲目与预缓冲失败。
 4. OLED 并发：报警、采样、点歌和动画同时运行，记录节拍与内存。待核 SHT31 在线、云物模型容量、版本耗尽和离线消息策略。
+
+## 音频与控制台安全边界
+
+> **音频与控制台仅限隔离实验环境原型，不得接入公网或真实业务网络。**
+> 板端 `stream_client` 取流仅支持 `http://` + 数值 IPv4，不解析域名、不支持 TLS/HTTPS。服务端 TLS 反代不能让板端支持 HTTPS；`X-Console-Token` 仍通过明文 HTTP 请求头发送。
+> 公网部署前须补齐域名解析、安全传输（TLS 或等效保护）、端到端验证，并分离控制台凭证与设备凭证。BSP 厂商驱动明文日志、缺少生产登录/鉴权及逐设备授权均阻断生产部署；解决前不得使用真实凭据。

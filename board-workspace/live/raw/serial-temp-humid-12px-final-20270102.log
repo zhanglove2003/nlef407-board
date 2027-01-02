@@ -1,0 +1,58 @@
+*************************************************************
+
+                               __                       __
+      ____   ___  _      __   / /  ____ _   ____   ____/ /
+     / __ \ / _ \| | /| / /  / /  / __ `/  / __ \ / __  / 
+    / / / //  __/| |/ |/ /  / /  / /_/ /  / / / // /_/ /  
+   /_/ /_/ \___/ |__/|__/  /_/   \__,_/  /_/ /_/ \__,_/   
+
+         Welcome to use NLEF407 board!
+             Systerm version: OpenHarmony 4.0 Release
+             User    version: 1.0.0.0
+             Systerm Clock  : 168000000
+*************************************************************
+entering kernel init...
+hilog will init.
+
+hievent will init.
+
+hievent init success.
+[HDF:E/HDF_LOG_TAG]DeviceManagerStart in
+fs[i].lfs_cfg.partNo:0
+01-01 00:00:00.099 0 188 D 0/HIVIEW: log limit init success.
+ethernet osThreadNew...
+ethernet osThreadNew Ok
+01-01 00:00:00.180 0 188 I 1/SAMGR: Bootstrap core services(count:3).
+01-01 00:00:00.187 0 188 I 1/SAMGR: Init service:0x8061510
+01-01 00:00:00.193 0 188 I 1/SAMGR: Init service:0x806151c
+01-01 00:00:00.200 0 188 I 1/SAMGR: Init service:0x8072438
+Entering scheduler
+01-01 00:00:00.209 0 132 I 1/SAMGR: Init service 0x806151c <time: 0ms> success!
+OHOS # 01-01 00:00:00.219 0 252 I 1/SAMGR: Init service 0x8061510 <time: 10ms> success!
+EthernetClient start
+start Wifi config task...
+start Wifi-AP config task...
+hiview init success.
+01-01 00:00:00.241 0 12 I 1/SAMGR: Init service 0x8072438 <time: 32ms> success!
+01-01 00:00:00.250 0 12 I 1/SAMGR: Initialized all core system services!
+Run task coldchain not block, Task id is 12
+
+01-01 00:00:02.285 0 252 I 1/SAMGR: Bootstrap system and application services(count:0).
+01-01 00:00:02.295 0 252 I 1/SAMGR: Initialized all system and application services!
+01-01 00:00:02.305 0 252 I 1/SAMGR: Bootstrap dynamic registered services(count:0).
+
+========== coldchain monitor start ==========
+[coldchain/drv] I2C1 probe SHT31 0x44: ACK
+[coldchain/drv] I2C1 probe LIS2DH12 0x19: ACK WHO_AM_I=0x33
+[coldchain/drv] I2C1 probe NFC(NT3H) 0x55: ACK
+[HDF:E/I2C_HAL]I2cHalRead: HAL_I2C_Master_Receive timeout
+
+[coldchain/drv] I2C1 scan found: 0x44 0x19 0x55
+[coldchain/drv] init done: sht31=1 lis2dh12=1 nfc=1 pwm=1
+[HDF:E/HDF_LOG_TAG][coldchain/mqtt] topic post too long (67 >= 64)
+[coldchain] thresholds: T[2.0, 30.0]C tilt_max=35.0 deg, report=2000ms
+[coldchain] shell: e coldchain_debug (inject demo data), use NFC Text to unlock
+[PROV] NFC setup unavailable
+[coldchain/pub][offline][387] {"id":"1","version":"1.0","params":{"temp_raw":29.10,"temp_filtered":29.10,"humidity":20.79,"tilt_angle":9.67,"accel_g":1.03,"lock_state":0,"alarm_type":0,"buzzer_on":0,"boot_id":300700534,"state_version":0,"led_state":0,"fan_state":0,"manual_active":0,"music_state":0,"music_track_id":"","music_volume":60,"cmd_id":"","cmd_result":0,"cmd_reason":0},"method":"thing.event.property.post"}
+[coldchain/pub][offline][387] {"id":"2","version":"1.0","params":{"temp_raw":29.10,"temp_filtered":29.10,"humidity":20.78,"tilt_angle":9.57,"accel_g":1.03,"lock_state":0,"alarm_type":0,"buzzer_on":0,"boot_id":300700534,"state_version":0,"led_state":0,"fan_state":0,"manual_active":0,"music_state":0,"music_track_id":"","music_volume":60,"cmd_id":"","cmd_result":0,"cmd_reason":0},"method":"thing.event.property.post"}
+[coldchain/pub][offline][387] {"id":"3","version":"1.0","params":{"temp_raw":29.10,"temp_filtered":29.10,"humidity":20.78,"tilt_angle":9.58,"accel_g":1.03,"lock_state":0,"alarm_type":0,"buzzer_on":0,"boot_id":300700534,"state_version":0,"led_state":0,"fan_state":0,"manual_active":0,"music_state":0,"music_track_id":"","music_volume":60,"cmd_id":"","cmd_result":0,"cmd_reason":0},"method":"thing.event.property.post"}

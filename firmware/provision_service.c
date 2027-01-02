@@ -50,11 +50,13 @@ static struct {
     provision_status_t status;
     wifi_cfg_t config;
     int have_config, worker_started, boot_running, restoring;
+    int stopping, worker_busy, closing; /* protected by lock, including job handoff */
+    int sta_owned; /* admitted STA/portal work must drain before worker ownership ends */
     int signoff_pending, signoff_result;
     int timed_out, allow_retry, retry_pending;
     uint32_t session_start, retry_start, random_state;
     uint32_t device_id, last_check_ms;
-    volatile int running;
+    int running;
 } g;
 
 static struct {
@@ -62,7 +64,7 @@ static struct {
     portal_ctx_t portal;
     int (*close_ap)(void *);
     int done_replied;
-    int closing, setup_written, close_warned; /* worker only */
+    int setup_written, close_warned; /* worker only */
     uint32_t close_start;
     char ap_ip[16];
     uint32_t address;
@@ -83,8 +85,35 @@ static int elapsed(uint32_t start, uint32_t limit_ms)
 
 static void clear_ap_locked(void)
 {
+    g.status.ap_ssid[0] = 0;
     memset(g.status.ap_password, 0, sizeof(g.status.ap_password));
     memset(g.status.ap_ip, 0, sizeof(g.status.ap_ip));
+}
+
+/* A selected job owns its resources until it returns, even if stop cancels
+ * its queue flags. An idle resident thread is not an in-flight job. */
+static int stop_complete_locked(void)
+{
+    return g.stopping && !g.worker_busy && !g.closing && !g.sta_owned && !g.status.active &&
+           !g.restoring && !g.signoff_pending && !g.boot_running && !g.retry_pending;
+}
+
+int provision_service_stopping(void)
+{
+    if (!g.lock) return 0;
+    lock();
+    int stopping = g.stopping;
+    unlock();
+    return stopping;
+}
+
+int provision_service_stop_complete(void)
+{
+    if (!g.lock) return 1; /* No service owns any resources. */
+    lock();
+    int complete = stop_complete_locked();
+    unlock();
+    return complete;
 }
 
 /* Separate from portal activity: no request, scan or retry extends this lease. */
@@ -110,7 +139,7 @@ static int write_setup(void)
 {
     uint8_t bytes[NFC_USER_BYTES];
     int n = nfc_ndef_build_setup(bytes, sizeof(bytes));
-    if (n < 0 || sensor_drv_nfc_write_record(bytes, (size_t)n)) {
+    if (n < 0 || provision_service_stopping() || sensor_drv_nfc_write_record(bytes, (size_t)n)) {
         printf("[PROV] NFC setup unavailable\r\n");
         return -1;
     }
@@ -161,7 +190,7 @@ static int write_console(void *ctx)
         (void)write_setup();
         return -1;
     }
-    if (sensor_drv_nfc_write_record(bytes, (size_t)n)) {
+    if (provision_service_stopping() || sensor_drv_nfc_write_record(bytes, (size_t)n)) {
         printf("[PROV] NFC console unavailable\r\n");
         return -1;
     }
@@ -173,7 +202,7 @@ int provision_service_nfc_restore(uint32_t now_ms)
     (void)now_ms;
     if (!g.lock) return -1;
     lock();
-    if (g.status.active || g.restoring || g.signoff_pending) {
+    if (g.stopping || g.status.active || g.restoring || g.signoff_pending) {
         unlock();
         return -1;
     }
@@ -191,7 +220,7 @@ int provision_service_nfc_request_signoff(uint32_t now_ms)
     (void)now_ms;
     if (!g.lock || osMutexAcquire(g.lock, 0) != osOK) return -1;
     int rc = 0;
-    if (!g.worker_started || g.status.active || g.restoring) rc = -1;
+    if (g.stopping || !g.worker_started || g.status.active || g.restoring) rc = -1;
     else if (!g.signoff_result) g.signoff_pending = 1; /* coalesce even during I/O */
     unlock();
     return rc;
@@ -210,13 +239,13 @@ static void signoff(void)
 {
     /* The driver rechecks ownership, clears and verifies all pages. Never
      * rewrite an unrelated tag after a failed clear, even on an I/O error. */
-    int cleared = sensor_drv_nfc_clear_record() == 0;
-    if (cleared) {
+    int cleared = !provision_service_stopping() && sensor_drv_nfc_clear_record() == 0;
+    if (cleared && !provision_service_stopping()) {
         if (provision_service_has_config()) (void)write_console(NULL);
         else (void)write_setup();
     }
     lock();
-    g.signoff_result = cleared ? 1 : -1;
+    g.signoff_result = g.stopping ? 0 : (cleared ? 1 : -1);
     g.signoff_pending = 0;
     unlock();
 }
@@ -241,7 +270,20 @@ static int cached_load(void *ctx, wifi_cfg_t *cfg)
 
 int provision_service_init(uint32_t now_ms)
 {
-    if (g.lock) return 0;
+    if (g.lock) {
+        lock();
+        if (g.stopping && !stop_complete_locked()) {
+            unlock();
+            return -1; /* The previous shell session still owns the radio/NFC. */
+        }
+        if (g.stopping) {
+            memset(&g.status, 0, sizeof(g.status));
+            g.timed_out = 0;
+        }
+        g.stopping = 0; /* Reuse the resident worker, config and mutex. */
+        unlock();
+        return 0;
+    }
     if (wifi_mgr_init()) return -1;
     prov_ops_t ops;
     wifi_mgr_fill_prov_ops(&ops, NULL);
@@ -304,7 +346,7 @@ int provision_service_wait_connected(uint32_t timeout_ms)
     uint32_t start = osKernelGetTickCount();
     while (!provision_service_connected()) {
         uint32_t elapsed = osKernelGetTickCount() - start;
-        if (elapsed >= timeout_ms || !provision_service_has_config()) return -1;
+        if (provision_service_stopping() || elapsed >= timeout_ms || !provision_service_has_config()) return -1;
         uint32_t left = timeout_ms - elapsed;
         osDelay(left < 100 ? left : 100);
     }
@@ -344,6 +386,7 @@ static void generate_key(char *out, uint32_t now_ms)
 
 static int begin_locked(uint32_t now_ms, int allow_retry)
 {
+    if (g.stopping) return -1;
     char key[17] = {0};
     size_t len = strlen(PROV_AP_PASSWORD);
     if (len >= sizeof(key)) return -1;
@@ -370,6 +413,10 @@ static int begin_locked(uint32_t now_ms, int allow_retry)
 void provision_service_tick(uint32_t now_ms)
 {
     if (!g.lock || osMutexAcquire(g.lock, 0) != osOK) return;
+    if (g.stopping) {
+        unlock();
+        return;
+    }
     check_deadline_locked();
     if (g.retry_pending && !g.status.active && !g.have_config &&
         elapsed(g.retry_start, PROV_REOPEN_DELAY_MS)) {
@@ -392,33 +439,63 @@ void provision_service_tick(uint32_t now_ms)
     unlock();
 }
 
+/* Worker only. Disconnect is a queued BSP operation: submission alone does
+ * not prove the link is down. Retain ownership across failure or delayed
+ * completion. Neither the shell nor the monitor waits under the mutex. */
+static void release_sta(int connected)
+{
+    if ((connected || wifi_mgr_is_connected()) &&
+        (EspWifiStaDisconnect() || wifi_mgr_is_connected())) {
+        osDelay(100);
+        return;
+    }
+    lock();
+    g.sta_owned = 0;
+    unlock();
+}
+
+static void drain_sta(void)
+{
+    release_sta(0);
+}
+
 static void wifi_boot(void)
 {
     char ip[16] = {0};
-    int rc = provision_service_active() ? -1 :
-             wifi_mgr_connect(g.config.ssid, g.config.pwd, APP_WIFI_CONNECT_TIMEOUT_MS);
-    int up = !rc && !wifi_mgr_get_ip(ip, sizeof(ip)) && ip[0] && strcmp(ip, "0.0.0.0");
-    int internet = up && wifi_mgr_internet_check() > 0;
-    int cloud = up && wifi_mgr_cloud_check() > 0;
     lock();
-    if (!g.status.active) {
+    if (g.stopping || g.status.active || !g.boot_running) {
+        g.boot_running = 0;
+        unlock();
+        return;
+    }
+    /* Admission and stop are serialized. The blocking adapter cannot be
+     * cancelled, so even a stop just after unlock owns a cleanup fence. */
+    g.sta_owned = 1;
+    unlock();
+    int rc = wifi_mgr_connect(g.config.ssid, g.config.pwd, APP_WIFI_CONNECT_TIMEOUT_MS);
+    int up = !rc && !provision_service_stopping() && !wifi_mgr_get_ip(ip, sizeof(ip)) &&
+             ip[0] && strcmp(ip, "0.0.0.0");
+    lock();
+    if (!g.stopping && !g.status.active) {
         g.status.wifi_connected = up;
-        g.status.internet_ok = internet;
-        g.status.cloud_ok = cloud;
+        g.status.internet_ok = up && wifi_mgr_internet_check() > 0;
+        g.status.cloud_ok = up && wifi_mgr_cloud_check() > 0;
         g.status.error_code = up && !g.timed_out ? PORTAL_ERR_NONE : PORTAL_ERR_CONNECT_TIMEOUT;
         if (up) memcpy(g.status.ip, ip, sizeof(ip));
         else g.status.ip[0] = 0;
         g.last_check_ms = osKernelGetTickCount();
     }
     g.boot_running = 0;
+    int stopping = g.stopping;
     unlock();
+    if (stopping) release_sta(!rc);
 }
 
 int provision_service_boot_connect(uint32_t now_ms)
 {
     if (!g.lock) return -1;
     lock();
-    if (!g.have_config || g.status.active) {
+    if (g.stopping || !g.have_config || g.status.active) {
         unlock();
         return -1;
     }
@@ -466,7 +543,7 @@ static void service_dns(int fd)
                           (struct sockaddr *)&peer, &peer_len);
     size_t len = 0;
     uint8_t *reply = (uint8_t *)server.response;
-    if (n > 0 && portal_dns_response((uint8_t *)server.request, (size_t)n, reply,
+    if (n > 0 && running() && portal_dns_response((uint8_t *)server.request, (size_t)n, reply,
                                      512, &len) == 1 && len >= 4) {
         /* portal_dns_response emits one final A record for the default IP. */
         memcpy(reply + len - 4, &server.address, 4);
@@ -632,7 +709,7 @@ static void handle_client(int fd)
     if (!strcmp(r.method, "GET") && !strcmp(r.path, "/scan") && portal_scan_due(p, now) &&
         (m->stage == PROV_PORTAL || (m->stage == PROV_FAILED &&
          m->ops.sta_is_connected(m->ops.ctx) != 0))) {
-        refresh_scan(p);
+        if (running()) refresh_scan(p);
         now = osKernelGetTickCount();
     }
     /* During the final grace period /status stays readable but no new jobs. */
@@ -676,13 +753,16 @@ static void publish_state(void)
     p->cloud_ok = m->cloud_ok;
     memcpy(p->ip, m->ip, sizeof(p->ip));
     lock();
-    g.status.stage = m->stage;
-    g.status.error_code = m->error_code;
-    g.status.wifi_connected = m->wifi_connected;
-    g.status.internet_ok = m->internet_ok;
-    g.status.cloud_ok = m->cloud_ok;
-    memcpy(g.status.ip, m->ip, sizeof(g.status.ip));
-    if (m->stage == PROV_DONE) g.last_check_ms = m->last_check_ms;
+    if (!g.stopping) {
+        g.status.stage = m->stage;
+        g.status.error_code = m->error_code;
+        g.status.wifi_connected = m->wifi_connected;
+        g.status.internet_ok = m->internet_ok;
+        g.status.cloud_ok = m->cloud_ok;
+        memcpy(g.status.ip, m->ip, sizeof(g.status.ip));
+        if (m->stage == PROV_DONE) g.last_check_ms = m->last_check_ms;
+    }
+    /* A save admitted before stop may have committed; retain it for re-init. */
     if (m->stage == PROV_NFC_UPDATE) {
         g.config = m->current_cfg;
         g.have_config = m->has_valid_cfg;
@@ -705,8 +785,19 @@ static void run_portal(void)
             unlock();
             break;
         }
-        prov_tick(m, now); /* sole tick site; AP and STA jobs are asynchronous */
+        /* Only the trial stage dispatches a new STA job. Its adapter is a
+         * nonblocking queue operation; serialize admission with stop. Never
+         * hold this lock across flash, NFC, socket or blocking radio I/O. */
+        if (m->stage == PROV_TRIAL_CONNECT) {
+            lock();
+            check_deadline_locked();
+            if (!g.stopping && g.running) prov_tick(m, now);
+            unlock();
+        } else if (running()) {
+            prov_tick(m, now);
+        }
         publish_state();
+        if (!running()) break;
         if (!m->ap_active || (m->ap_closing && (m->stage != PROV_DONE ||
             server.done_replied || now - m->stage_started_ms >= DONE_GRACE_MS))) break;
         if (m->stage == PROV_AP_STARTING) {
@@ -717,6 +808,7 @@ static void run_portal(void)
             if (wifi_mgr_ap_ip(server.ap_ip, sizeof(server.ap_ip))) {
                 strcpy(server.ap_ip, DEFAULT_AP_IP);
             }
+            if (!running()) break;
             server.address = inet_addr(server.ap_ip);
             if (server.address != INADDR_ANY && server.address != INADDR_NONE) {
                 tcp = listen_on_ap(SOCK_STREAM, 80);
@@ -733,8 +825,10 @@ static void run_portal(void)
             lock();
             if (g.running) strcpy(g.status.ap_ip, server.ap_ip);
             unlock();
+            if (!running()) break;
             dns = listen_on_ap(SOCK_DGRAM, 53);
             esp_ap_info info = {0};
+            if (!running()) break;
             if (!EspWifiApGetInfo(&info) && (info.mac[3] | info.mac[4] | info.mac[5])) {
                 lock();
                 g.device_id = ((uint32_t)info.mac[3] << 16) | ((uint32_t)info.mac[4] << 8) | info.mac[5];
@@ -743,9 +837,10 @@ static void run_portal(void)
             if (dns < 0) printf("[PROV] DNS unavailable; use manual URL\r\n");
             printf("[PROV] http://%s/\r\n", server.ap_ip);
         }
+        if (!running()) break;
         int client = lwip_accept(tcp, NULL, NULL);
         if (client >= 0) {
-            handle_client(client);
+            if (running()) handle_client(client);
             memset(server.request, 0, sizeof(server.request));
             lwip_close(client);
         }
@@ -764,22 +859,24 @@ static void portal_task(void)
     if (running()) {
         /* No disconnect operation is exported by wifi_manager. Do this only
          * after the old STA owner has relinquished the ESP. */
-        if (wifi_mgr_is_connected() && EspWifiStaDisconnect()) {
+        if (wifi_mgr_is_connected() && running() && EspWifiStaDisconnect()) {
             error = PORTAL_ERR_BUSY;
         } else {
             uint32_t now = osKernelGetTickCount();
             portal_init(&server.portal, now, PROV_PORTAL_IDLE_MS);
-            char key[17];
             lock();
             check_deadline_locked();
-            memcpy(key, g.status.ap_password, sizeof(key));
+            /* ap_open only enqueues a radio job; no check/dispatch gap. */
+            int rc = -PORTAL_ERR_BUSY;
+            if (!g.stopping && g.running) {
+                g.sta_owned = 1;
+                rc = prov_enter(m, now, PROV_AP_SSID, g.status.ap_password);
+            }
             unlock();
-            int rc = key[0] ? prov_enter(m, now, PROV_AP_SSID, key) : -PORTAL_ERR_INVALID_INPUT;
-            memset(key, 0, sizeof(key));
             if (rc) error = -rc;
-            else {
+            else if (running()) {
                 setup_written = !write_setup();
-                run_portal();
+                if (running()) run_portal();
                 error = m->error_code;
             }
         }
@@ -791,12 +888,12 @@ static void portal_task(void)
     server.setup_written = setup_written;
     server.close_start = osKernelGetTickCount();
     server.close_warned = 0;
-    server.closing = 1;
     memset(&server.portal, 0, sizeof(server.portal));
     memset(server.ap_ip, 0, sizeof(server.ap_ip));
     memset(m->ap_password, 0, sizeof(m->ap_password));
     memset(m->trial_pwd, 0, sizeof(m->trial_pwd));
     lock();
+    g.closing = 1;
     g.running = g.boot_running = g.retry_pending = 0;
     clear_ap_locked();
     unlock();
@@ -821,20 +918,32 @@ static void finish_portal(void)
         osDelay(100);
         return;
     }
-    server.closing = 0;
-    if (committed && !wifi_mgr_is_connected()) committed = 0;
-    /* A cancelled trial or failed save must not leave an unowned STA link. */
-    if (!m->has_valid_cfg && wifi_mgr_is_connected()) (void)EspWifiStaDisconnect();
-    if (server.setup_written && !restored && m->has_valid_cfg) (void)write_console(NULL);
+    if (provision_service_stopping()) {
+        /* CLOSE is serialized behind any OPEN/TRIAL in the adapter. Drain
+         * even a committed or late link; never reconnect on shutdown. */
+        if (wifi_mgr_ap_is_open() && (wifi_mgr_ap_close() || wifi_mgr_ap_is_open())) {
+            osDelay(100);
+            return;
+        }
+        drain_sta();
+    } else {
+        if (committed && !wifi_mgr_is_connected()) committed = 0;
+        /* A cancelled trial or failed save must not leave an unowned STA link. */
+        if (!m->has_valid_cfg && wifi_mgr_is_connected()) (void)EspWifiStaDisconnect();
+        if (server.setup_written && !restored && m->has_valid_cfg) (void)write_console(NULL);
+    }
     lock();
-    if (!committed) memset(&g.status, 0, sizeof(g.status));
+    g.closing = 0;
+    if (g.stopping || !committed) memset(&g.status, 0, sizeof(g.status));
     g.status.stage = PROV_IDLE;
     g.status.active = 0;
     g.status.ap_ssid[0] = 0;
-    g.status.error_code = g.timed_out && !committed ? PORTAL_ERR_CONNECT_TIMEOUT : m->error_code;
-    g.retry_pending = g.timed_out && g.allow_retry && !g.have_config;
-    g.retry_start = osKernelGetTickCount();
-    g.boot_running = g.have_config && !committed;
+    if (!g.stopping) {
+        g.status.error_code = g.timed_out && !committed ? PORTAL_ERR_CONNECT_TIMEOUT : m->error_code;
+        g.retry_pending = g.timed_out && g.allow_retry && !g.have_config;
+        g.retry_start = osKernelGetTickCount();
+        g.boot_running = g.have_config && !committed;
+    }
     unlock();
 }
 
@@ -846,15 +955,24 @@ static void service_worker(void *arg)
     for (;;) {
         lock();
         void (*job)(void) = NULL;
-        if (!g.restoring) {
+        if (g.closing) job = finish_portal; /* Drain CLOSE even after stop timed out. */
+        else if (g.stopping && g.sta_owned) job = drain_sta; /* idle link or late stop */
+        else if (!g.stopping && !g.restoring) {
             if (g.signoff_pending) job = signoff;
-            else if (server.closing) job = finish_portal;
             else if (g.status.active) job = portal_task;
             else if (g.boot_running) job = wifi_boot;
         }
+        g.worker_busy = job != NULL;
         unlock();
-        if (job) job();
-        else osDelay(20);
+        if (!job) {
+            osDelay(20);
+            continue;
+        }
+        job();
+        lock();
+        g.worker_busy = 0;
+        if (g.stopping && !g.closing) g.status.active = 0;
+        unlock();
     }
 }
 
@@ -862,7 +980,7 @@ int provision_service_start(uint32_t now_ms)
 {
     if (!g.lock) return -1;
     lock();
-    int rc = g.status.active ? (g.running ? 0 : -1) : begin_locked(now_ms, 1);
+    int rc = g.stopping ? -1 : (g.status.active ? (g.running ? 0 : -1) : begin_locked(now_ms, 1));
     unlock();
     return rc;
 }
@@ -871,17 +989,16 @@ void provision_service_stop(void)
 {
     if (!g.lock) return;
     lock();
-    g.running = 0;
-    g.allow_retry = g.retry_pending = 0;
+    g.stopping = 1;
+    g.running = g.allow_retry = g.retry_pending = g.boot_running = 0;
+    g.signoff_pending = g.signoff_result = 0;
     clear_ap_locked();
+    /* Cancel a queued but unstarted portal. Active I/O retains ownership
+     * until the worker returns and any AP CLOSE has been acknowledged. */
+    if (!g.worker_busy && !g.closing) g.status.active = 0;
+    g.status.wifi_connected = g.status.internet_ok = g.status.cloud_ok = 0;
+    g.status.ip[0] = 0;
     unlock();
     uint32_t start = osKernelGetTickCount();
-    for (;;) {
-        lock();
-        int busy = g.status.active || g.signoff_pending || g.restoring;
-        unlock();
-        if (!busy) break;
-        if (elapsed(start, CLOSE_LIMIT_MS)) break; /* worker retains ownership */
-        osDelay(20);
-    }
+    while (!provision_service_stop_complete() && !elapsed(start, CLOSE_LIMIT_MS)) osDelay(20);
 }

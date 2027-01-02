@@ -34,6 +34,13 @@ void fb_arc(oled_fb_t *fb, int cx, int cy, int r, int thickness,
 void fb_draw_char(oled_fb_t *fb, int x, int y, char c, int scale, int on);
 void fb_draw_text(oled_fb_t *fb, int x, int y, const char *s, int scale, int on);
 int fb_text_width(const char *s, int scale);
+/* Mixed UTF-8 line drawn from y on a 12-row cell: CJK glyphs advance 12 px,
+ * digits and symbols (font_cn12.h) are the same 12 px font size, baseline
+ * aligned; letters without a glyph fall back to 5x7 at y. A glyph that would
+ * cross max_w is dropped rather than clipped. Returns drawn width. */
+int fb_draw_text_cn(oled_fb_t *fb, int x, int y, const char *s, int max_w, int on);
+/* Advance width of the same string, for right-aligned columns. */
+int fb_text_width_cn(const char *s);
 /* Copy both zero and one bits, clipping both ends; self-overlap is allowed. */
 void fb_blit(oled_fb_t *dst, int dx, int dy, const oled_fb_t *src,
              int sx, int sy, int w, int h);

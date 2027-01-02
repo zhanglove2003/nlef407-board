@@ -43,7 +43,7 @@ firmware/
 | LED | 暖白 PF9：ARMED 常亮 / ALARM 500ms 翻转 / UNLOCKED 灭；蓝色 PF10：仅 UNLOCKED 常亮 |
 | 蜂鸣器 | ALARM：4kHz 50% 常鸣（`cmd_buzzer=0` 消音）；进入 UNLOCKED：响 100ms/停 100ms×2；`cmd_buzzer=1`：测试鸣叫 300ms |
 | NFC | 轮询 NT3H 用户区 64 字节，命中 ASCII `UNLOCK:2026` → 解锁并清空标签（写空 NDEF：`03 00 FE` + 清零） |
-| OLED | 4 行×16 列：`STATE:...` / `T:xx.xC H:xx.x%` / `TF:xx.xC G:x.xxg` / `TILT:xx.x A:n` |
+| OLED | 128×64 分屏：左 Bloub 蓝云；右列 x=64..127 只显示 2 行 12 px 读数（居中在第 1、2 行槽）：`温度28.8` / `湿度25.1`，标签左对齐、数字右对齐到 x=127，同为 12 px 字号；不显示倾角或状态文字，报警由形象表达；配网页仍为 ASCII |
 
 ## 3. 接入 OpenHarmony v4.0-release 源码树
 

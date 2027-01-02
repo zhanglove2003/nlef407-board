@@ -12,12 +12,14 @@ typedef enum {
     AVATAR_EV_LED_TOGGLE, AVATAR_EV_FAN_TOGGLE, AVATAR_EV_BUZZER, AVATAR_EV_ERROR
 } avatar_event_t;
 
+/* Idle states are still: only blink_q8, eye_dy_q8 (event look-up), shake_q8
+ * (alarm) and exclaim_q8 move. The one-shot unlock squash is derived from
+ * state_since_ms in the renderer, so it needs no stored animation value. */
 typedef struct {
     avatar_state_t state;
     avatar_event_t event;
     uint32_t event_until_ms;
-    int32_t breath_q8, blink_q8, eye_dx_q8, eye_dy_q8;
-    int32_t shake_q8, bounce_q8, exclaim_q8;
+    int32_t blink_q8, eye_dy_q8, shake_q8, exclaim_q8;
     uint32_t next_blink_ms;
     uint32_t anim_ms;
     uint32_t blink_rng;       /* Per-avatar sequence seeded by avatar_init(now_ms). */

@@ -13,6 +13,7 @@
 #include "app_config.h"
 #include "app_monitor.h"
 #include "audio_service.h"
+#include "cmsis_os2.h"
 #include "e_shell_list.h"
 #include "iot_mqtt.h"
 #include "provision_service.h"
@@ -21,8 +22,26 @@
 /* ========================================================================= */
 /* 案例入口：初始化传感器/状态机，启动 MQTT 线程，随后阻塞运行监测循环          */
 /* ========================================================================= */
+/* Only the shell entry/exit callbacks own the deferred monitor release. */
+static enum { RETAIN_NONE, RETAIN_MONITOR, RETAIN_AUDIO_AND_MONITOR } s_retained;
+
 static void ColdChainEntry(void)
 {
+    if (s_retained != RETAIN_NONE) {
+        /* The idle probe also checks worker_alive, including the gap after
+         * mqtt_end and before the worker exits. Do not reset monitor state. */
+        if (!app_monitor_mqtt_idle()) {
+            printf("[coldchain] MQTT shutdown pending; retry e coldchain later\r\n");
+            return;
+        }
+        if (!provision_service_stop_complete()) {
+            printf("[coldchain] provisioning shutdown pending; retry e coldchain later\r\n");
+            return;
+        }
+        if (s_retained == RETAIN_AUDIO_AND_MONITOR) audio_service_deinit();
+        app_monitor_deinit();
+        s_retained = RETAIN_NONE;
+    }
     printf("\r\n========== coldchain monitor start ==========\r\n");
 
     if (app_monitor_init() != 0) {
@@ -31,9 +50,9 @@ static void ColdChainEntry(void)
     }
 
     uint32_t now_ms = app_monitor_now_ms();
-    if (audio_service_init(now_ms) == 0) {
-        (void)audio_service_play_prompt(VOICE_ID_BOOT);
-    } else {
+    /* 2027-01-02: 开机静音——只初始化音频服务，不再自动播报 VOICE_ID_BOOT。
+     * 报警/解锁/布防语音与 e coldchain_voice 循环试听保持原样。 */
+    if (audio_service_init(now_ms) != 0) {
         printf("[coldchain] audio service unavailable\r\n");
     }
     if (provision_service_init(now_ms) != 0) {
@@ -60,11 +79,24 @@ static void ColdChainExit(void)
 {
     iot_mqtt_stop();
     if (!app_monitor_mqtt_idle()) {
+        s_retained = RETAIN_AUDIO_AND_MONITOR;
+        provision_service_stop(); /* Still fence radio/NFC work; retain MQTT dependencies. */
         printf("[coldchain] MQTT shutdown pending; dependencies retained\r\n");
         return;
     }
     audio_service_deinit();
     provision_service_stop();
+    /* One more bounded grace period. No Wi-Fi or NFC I/O on the shell thread. */
+    uint32_t start = app_monitor_now_ms();
+    while (!provision_service_stop_complete()) {
+        if (app_monitor_now_ms() - start >= APP_WIFI_CONNECT_TIMEOUT_MS + 10000u) {
+            s_retained = RETAIN_MONITOR;
+            printf("[coldchain] provisioning shutdown pending; sensor/NFC retained\r\n");
+            return;
+        }
+        osDelay(20);
+    }
+    s_retained = RETAIN_NONE;
     app_monitor_deinit();
     printf("[coldchain] stopped\r\n");
 }

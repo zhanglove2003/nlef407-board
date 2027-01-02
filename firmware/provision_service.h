@@ -18,14 +18,18 @@ typedef struct {
     char ap_password[17]; /* session only, local display; never log or publish */
 } provision_status_t;
 
-/* Initialize once after the board drivers, before starting MQTT. */
+/* Initialize after board drivers; re-arm only after a previous stop completed. */
 int provision_service_init(uint32_t now_ms);
 int provision_service_boot_connect(uint32_t now_ms);
 int provision_service_connected(void); /* ready for MQTT, not a provisional link */
 int provision_service_wait_connected(uint32_t timeout_ms);
 void provision_service_tick(uint32_t now_ms); /* monitor task: never waits for I/O */
 int provision_service_start(uint32_t now_ms);
+/* Idempotent, bounded wait. A timeout retains ownership: check completion
+ * before releasing drivers. The worker may remain alive but dormant. */
 void provision_service_stop(void);
+int provision_service_stopping(void); /* shutdown latched until successful init */
+int provision_service_stop_complete(void); /* 1: stopped and drained, or never initialized */
 int provision_service_active(void);
 void provision_service_get_status(provision_status_t *out);
 const wifi_cfg_t *provision_service_config(void); /* borrowed until next successful save */

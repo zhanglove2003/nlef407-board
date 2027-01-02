@@ -88,6 +88,8 @@ typedef struct {
 
 void cmd_meta_reset(cmd_meta_t *c);
 int cmd_meta_has_action(const cmd_meta_t *c);
+/* 云端必须有动作及可用于设备回执的 cmd_id；动作值交监测任务判定。 */
+int cmd_meta_valid_cloud_action(const cmd_meta_t *c);
 /* 把本次命令合并到当前阈值后整体校验；非法时三个输出均为原值。 */
 int cmd_meta_validate_thresholds(const cmd_meta_t *c, double cur_min, double cur_max, double cur_tilt,
                                  double *out_min, double *out_max, double *out_tilt);

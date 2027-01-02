@@ -76,9 +76,26 @@ static void test_meta(void)
         cmd_meta_reset(&m);
         *flags[i] = 1;
         check_int("single action, zero value", cmd_meta_has_action(&m), 1);
+        check_int("cloud action without cmd_id", cmd_meta_valid_cloud_action(&m), 0);
+        memcpy(m.cmd_id, "a", 2);
+        check_int("cloud action with cmd_id", cmd_meta_valid_cloud_action(&m), 1);
     }
     cmd_meta_reset(&m);
     check_int("reset clears actions", cmd_meta_has_action(&m), 0);
+    check_int("cloud null", cmd_meta_valid_cloud_action(NULL), 0);
+    memcpy(m.cmd_id, id32, sizeof(m.cmd_id));
+    check_int("cloud id without action", cmd_meta_valid_cloud_action(&m), 0);
+    m.has_lock = 1;
+    check_int("cloud 32-byte id", cmd_meta_valid_cloud_action(&m), 1);
+    m.lock_value = 1;
+    check_int("bad value needs terminal", cmd_meta_valid_cloud_action(&m), 1);
+    memset(m.cmd_id, 'x', sizeof(m.cmd_id));
+    check_int("cloud unterminated id", cmd_meta_valid_cloud_action(&m), 0);
+    memcpy(m.cmd_id, "bad.id", sizeof("bad.id"));
+    check_int("cloud invalid id", cmd_meta_valid_cloud_action(&m), 0);
+    m.cmd_id[0] = 0;
+    check_int("cloud missing id", cmd_meta_valid_cloud_action(&m), 0);
+    check_int("local action without id", cmd_meta_has_action(&m), 1);
     cmd_ack_set(&a, id32, CMD_RESULT_REJECTED, CMD_REASON_STALE_VERSION);
     check_int("ack id", strcmp(a.cmd_id, id32), 0);
     check_int("ack result", a.result, 2);

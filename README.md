@@ -1,6 +1,12 @@
 # 智能冷链 / 精密物品运输监测仪（OpenHarmony + 阿里云 IoT + Web 上位机）
 
-NOH-MI（STM32F407ZGT6，OpenHarmony 轻量系统 LiteOS-M）端 → 阿里云物联网平台 → 个人服务器（FastAPI + SQLite）→ 浏览器实时监控的端-云-Web 闭环。
+NOH-MI（STM32F407ZGT6 / OpenHarmony LiteOS-M）设备、阿里云 IoT、FastAPI 服务和浏览器控制台的实验项目。PR #5 已并入 `main`；2027-01-02 的显示精简与 I2C 总线恢复在后续修正 PR 中。Issue #1–#4 保持 open。
+
+> **音频与控制台仅限隔离实验环境原型，不得接入公网或真实业务网络。**
+> 板端 `stream_client` 取流仅支持 `http://` + 数值 IPv4，不解析域名、不支持 TLS/HTTPS。服务端 TLS 反代不能让板端支持 HTTPS；`X-Console-Token` 仍通过明文 HTTP 请求头发送。
+> 公网部署前须补齐域名解析、安全传输（TLS 或等效保护）、端到端验证，并分离控制台凭证与设备凭证。BSP 厂商驱动明文日志、缺少生产登录/鉴权及逐设备授权均阻断生产部署；解决前不得使用真实凭据。
+
+证据见[验证状态矩阵](board-workspace/verification-status.md)；[Issue 正文草稿](board-workspace/issue-updates.md)仅供授权后同步。
 
 ## 目录
 
@@ -26,19 +32,17 @@ $env:SIMULATOR='1'; .\venv\Scripts\python.exe main.py --port 8000
 
 无云凭据时后端自动回退 simulator（`/api/health` 的 `simulator:true`），每 500ms 一条仿真遥测并经同一入库/广播管道推给前端。
 
-## 上云步骤
+## 联调条件（尚未放行）
 
-1. 按 [cloud/ALIYUN_SETUP.md](<E:\Aiproject\鸿蒙单片机\cloud\ALIYUN_SETUP.md>) 在阿里云 IoT 控制台确认产品、13 个物模型属性、设备与 AMQP 消费组；凭据写入 `cloud/aliyun_env.json`（字段见 [API_CONTRACT.md](<E:\Aiproject\鸿蒙单片机\docs\API_CONTRACT.md>)）。
-2. `python tools/gen_device_config.py` 生成 `firmware/device_triples.h`，复制进固件工程目录（不要提交到版本库）。
-3. 服务器侧安装 `qpid-proton`（Linux，Windows 无 wheel）后直接 `uvicorn main:app --host 0.0.0.0 --port 8000 --workers 1`，`/api/health` 应显示 `amqp_connected:true`。
-4. 固件按 [firmware/README.md](<E:\Aiproject\鸿蒙单片机\firmware\README.md>) 接入 OpenHarmony v4.0-release：`cp -r firmware device/board/newland/nlef407/example/C8_coldchain` → 在 `module_group` 追加 `C8_coldchain` → `hb set`（mini→newland→nlef407）→ `hb build -f` → ST-LINK Utility 烧录 `out/nlef407/nlef407/OHOS_Image.hex`。
+- 演示优先使用上面的离线模式。板端联调需另获授权，仅用隔离实验网络、虚构数据和一次性实验令牌；不得将演示服务直接暴露到公网。
+- 先修复并复验配网任务退出和命令拒收，再按[验收清单](docs/ACCEPTANCE.md)安排获授权的 ST-LINK 烧录、实板与端到端联调。上面的安全阻断项未解除前，不进行真实业务接入。
 
 ## 接口摘要（详细见 docs/API_CONTRACT.md）
 
 - `GET /api/health`、`GET /api/history?limit=50`（升序）、`GET /api/alarms?limit=100`（倒序）
-- `POST /api/control`：`cmd_lock_state`(0/2)、`cmd_buzzer`(0/1)、`temp_max`、`temp_min`、`tilt_max`，非法值 400
-- `WS /ws/realtime`：`snapshot` / `telemetry` / `alarm` 三类帧
-- 物模型上报：`temp_raw, temp_filtered, humidity, tilt_angle, accel_g, lock_state, alarm_type, buzzer_on`；下发：`cmd_lock_state, cmd_buzzer, temp_max, temp_min, tilt_max`
+- `POST /api/control`：灯、风扇、蜂鸣器、锁定、阈值和音乐控制；`GET /api/commands`、`GET /api/commands/{cmd_id}` 查询命令。HTTP 可省略 ID 由服务端补齐；直发 Alink 动作必须带 `cmd_id`，缺少时执行前拒收，可关联时回 400。
+- `GET /api/music/tracks` 与 `GET /api/music/stream/{track_id}`：曲目目录和 HTTP 块流。标称 256 样本：负载 128 B，含 16 B 块头共 144 B/32 ms；纯负载 4000 B/s，含头 **4500 B/s（36 kbit/s）**。未含 HTTP/TCP/串口/Wi-Fi 开销，两者都不是已验证的稳定安全线。
+- `WS /ws/realtime`：`snapshot`、`telemetry`、`alarm`、`command`、`music`。Alink 下行 `thing/service/property/set`，上行 `thing/event/property/post`；平台受理不等于设备执行或物理反馈。
 
 ## 算法要点
 
@@ -49,15 +53,6 @@ $env:SIMULATOR='1'; .\venv\Scripts\python.exe main.py --port 8000
 
 ## 验证状态
 
-| 项 | 结果 |
-|---|---|
-| 固件算法 + SHA256/HMAC 主机自检（gcc 11.4.0） | `PASS=88 FAIL=0` |
-| Python 与 C 数值一致 | `tools/algo_ref.py` 生成的用例与预期无差异 |
-| 设备侧源码语法（厂商头文件 stub，`-Werror`） | 零错误零告警 |
-| 后端接口 + WS | 全部实测通过（含 400 校验、控制回写日志） |
-| 前端端到端（真实后端 simulator） | ego-browser 实测通过，`pageErrors=[]`，截图 `docs/screenshots/final_e2e_backend.png` |
-| `hb build -f` 交叉编译 / 烧录 | 🟡 已在 WSL2 `/root/ohos/openharmony-v4.0-release` 完成真实整机链接（**758/758 步，0 错，0 未定义符号**），产出 `tools/toolchain/out/OHOS_Image.bin`（`438,608 B`，41.8% Flash）与 `OHOS_Image.hex`（`1,233,613 B`，gitignored；详见 [docs/TOOLCHAIN_SETUP.md](<E:\Aiproject\鸿蒙单片机\docs\TOOLCHAIN_SETUP.md>)），待 ST-LINK 烧录 |
-| 真实阿里云 MQTT 上行 / AMQP 下行 | 🟡 `firmware/device_triples.h` 已生成（待设备联网激活 `coldchain01`）；AMQP 5671 已于 2026-12-28 在 `korea` Linux 实测通过（见 [server/README.md](<E:\Aiproject\鸿蒙单片机\server\README.md>)） |
-| NFC 实物签收 | ⬜ 需手机 + 实物标签 |
+本次返工固件主机/桩七组共 **1271/1271**：algo 88/88、display 132/132、audio 58/58、provision 78/78、console 246/246、provision_service 87/87、mqtt_reject 582/582。服务端 39/39、Web 689 断言为既有记录，不计入固件合计。详见[验证状态矩阵](board-workspace/verification-status.md)。
 
-验收逐条步骤见 [docs/ACCEPTANCE.md](<E:\Aiproject\鸿蒙单片机\docs\ACCEPTANCE.md>)。
+PR #5 实板烧录启动、实际显示与音频、按键、配网和云端闭环均为 **UNTESTED**；既往基线板测不外推到此分支。

@@ -135,6 +135,11 @@ int cmd_meta_has_action(const cmd_meta_t *c)
         c->has_tilt_max || c->has_led || c->has_fan || c->has_music || c->has_volume);
 }
 
+int cmd_meta_valid_cloud_action(const cmd_meta_t *c)
+{
+    return cmd_meta_has_action(c) && cmd_meta_valid_id(c->cmd_id);
+}
+
 int cmd_meta_validate_thresholds(const cmd_meta_t *c, double cur_min, double cur_max, double cur_tilt,
                                  double *out_min, double *out_max, double *out_tilt)
 {

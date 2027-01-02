@@ -17,8 +17,10 @@
 extern "C" {
 #endif
 
-/* 创建 MQTT 后台任务（Wi-Fi 连接 + MQTT 连接 + 上报循环），返回 0 成功 */
+/* 0: started/already running; -1: creation failed; -2: previous teardown pending. */
 int iot_mqtt_start(void);
+/* Remains true until all SDK and monitor cleanup has completed. */
+int iot_mqtt_worker_alive(void);
 /* 停止并释放（由 e_shell 案例 exitTask 调用） */
 void iot_mqtt_stop(void);
 
