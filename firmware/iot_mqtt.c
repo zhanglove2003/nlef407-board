@@ -9,7 +9,9 @@
 #include <string.h>
 
 /* Only cloud auth. Wi-Fi is owned by provision_service. */
-#if defined(__has_include)
+#if defined(MQTT_REJECT_HOST_TEST)
+#include "device_triples.example.h"
+#elif defined(__has_include)
 #if __has_include("device_triples.h")
 #include "device_triples.h"
 #else
@@ -55,7 +57,7 @@
 /* Single Paho producer, MQTT worker consumer. Overload keeps only the
  * envelope ID for a 400, independently of the four full payload slots. */
 enum { RX_SLOTS = 4, RX_LIMIT = 768, ID_CAP = 96, JSON_DEPTH = 5, JSON_KEYS = 24 };
-enum { REJ_SLOTS = 8, REJ_ID_CAP = 48 + 1 };
+enum { REJ_SLOTS = 8 };
 typedef struct {
     uint32_t received, epoch;
     int reject;
@@ -64,7 +66,7 @@ typedef struct {
 
 typedef struct {
     uint32_t epoch;
-    char id[REJ_ID_CAP]; /* JSON literal including quotes, never truncated */
+    char id[ID_CAP]; /* JSON literal including quotes, never truncated */
 } reject_t;
 
 static reject_t g_reject[REJ_SLOTS];
@@ -156,11 +158,13 @@ static const char *skip_ws(const char *p, const char *limit)
     return p;
 }
 
-/* Extract only a top-level literal id. Skip strings and nested values so
- * params.id or quoted payload text can never supply the platform ID. */
-static int rejection_id(const char *p, size_t len, char id[REJ_ID_CAP])
+/* Single reply-address rule for both rings, even for malformed params.
+ * Preserve a nonempty JSON string or canonical unsigned integer verbatim.
+ * Never promote params.id or quoted payload text to the platform ID. */
+static int envelope_id(const char *p, size_t len, char id[ID_CAP])
 {
     const char *limit = p + len;
+    id[0] = 0;
     p = skip_ws(p, limit);
     if (p == limit || *p++ != '{') return -1;
     int depth = 1;
@@ -189,7 +193,7 @@ static int rejection_id(const char *p, size_t len, char id[REJ_ID_CAP])
         }
         size_t n = (size_t)(p - begin);
         p = skip_ws(p, limit);
-        if (n >= REJ_ID_CAP || p == limit || (*p != ',' && *p != '}')) return -1;
+        if (n >= ID_CAP || p == limit || (*p != ',' && *p != '}')) return -1;
         memcpy(id, begin, n);
         id[n] = 0;
         return 0;
@@ -197,34 +201,63 @@ static int rejection_id(const char *p, size_t len, char id[REJ_ID_CAP])
     return -1;
 }
 
-static void property_set_callback(MessageData *md)
+static void dropped(unsigned count)
 {
-    MQTTMessage *m = md ? md->message : NULL;
-    uint32_t epoch = LOAD(g_epoch);
-    if (!epoch || !LOAD(g_running) || LOAD(g_lost)) return;
+    (void)__atomic_fetch_add(&g_dropped, count, __ATOMIC_RELAXED);
+}
+
+/* Serialize closing the epoch with publishing either producer index. The
+ * callback never waits; the worker only holds this gate for the exchange,
+ * never while draining, sleeping or calling the SDK. */
+static unsigned g_rx_gate;
+
+static int rx_open(uint32_t epoch)
+{
+    return epoch && LOAD(g_epoch) == epoch && LOAD(g_running) && !LOAD(g_lost);
+}
+
+static int ingest(MQTTMessage *m, uint32_t epoch, uint32_t received)
+{
     unsigned in = LOAD(g_in), used = in - LOAD(g_out);
-    if (!m || !m->payload || !m->payloadlen || m->payloadlen >= sizeof(g_rx[0].text) || used >= RX_SLOTS) {
+    if (!m || !m->payload || !m->payloadlen) return -1;
+    if (m->payloadlen >= sizeof(g_rx[0].text) || used >= RX_SLOTS) {
         unsigned next = LOAD(g_rej_in);
+        if (next - LOAD(g_rej_out) >= REJ_SLOTS) return -1;
         reject_t *rej = &g_reject[next % REJ_SLOTS];
-        size_t len = m ? m->payloadlen : 0;
+        size_t len = m->payloadlen;
         if (len > sizeof(g_rx[0].text)) len = sizeof(g_rx[0].text);
-        if (len && m->payload && next - LOAD(g_rej_out) < REJ_SLOTS &&
-            !rejection_id(m->payload, len, rej->id)) {
-            rej->epoch = epoch;
-            STORE(g_rej_in, next + 1);
-        } else {
-            (void)__atomic_fetch_add(&g_dropped, 1u, __ATOMIC_RELAXED);
-        }
-        return;
+        if (envelope_id(m->payload, len, rej->id)) return -1;
+        rej->epoch = epoch;
+        if (!rx_open(epoch)) return -1;
+        STORE(g_rej_in, next + 1);
+        return 0;
     }
     rx_t *r = &g_rx[in % RX_SLOTS];
-    r->received = app_monitor_now_ms();
+    r->received = received;
     r->epoch = epoch;
     r->reject = m->retained || m->payloadlen > RX_LIMIT;
     memcpy(r->text, m->payload, m->payloadlen);
     r->text[m->payloadlen] = 0;
     if (memchr(r->text, 0, m->payloadlen)) r->reject = 1;
+    if (!rx_open(epoch)) return -1;
     STORE(g_in, in + 1);
+    return 0;
+}
+
+static void property_set_callback(MessageData *md)
+{
+    uint32_t epoch = LOAD(g_epoch);
+    if (!epoch) {
+        dropped(1);
+        return;
+    }
+    uint32_t received = app_monitor_now_ms();
+    if (__atomic_exchange_n(&g_rx_gate, 1, __ATOMIC_ACQ_REL)) {
+        dropped(1);
+        return;
+    }
+    if (!rx_open(epoch) || ingest(md ? md->message : NULL, epoch, received)) dropped(1);
+    STORE(g_rx_gate, 0);
 }
 
 /* Validate skipped values too. Spans never outlive the RX slot. */
@@ -235,7 +268,6 @@ typedef struct {
 typedef struct {
     const char *p, *limit;
     span_t keys[JSON_DEPTH][JSON_KEYS];
-    span_t id;
     cmd_meta_t cmd;
     int params, invalid;
 } parser_t;
@@ -408,12 +440,6 @@ static int container(parser_t *j, int depth, enum scope scope)
                 if (parameter(&j->cmd, key, v)) j->invalid = 1;
             } else if (scope == ENVELOPE) {
                 if (params) j->params = 1;
-                if (equal(key, "id")) {
-                    /* Keep the JSON span verbatim, preserving numeric vs string ids. */
-                    int str = *v.begin == '"' && v.end - v.begin > 2;
-                    int num = strspn(v.begin, "0123456789") == (size_t)(v.end - v.begin);
-                    if ((str || num) && v.end - v.begin < ID_CAP) j->id = v;
-                }
                 if (equal(key, "method") && !equal(v, "\"thing.service.property.set\""))
                     j->invalid = 1;
             }
@@ -445,29 +471,30 @@ static int value(parser_t *j, int depth, enum scope scope)
 static int decode(const rx_t *r, cmd_meta_t *cmd, char id[ID_CAP])
 {
     static parser_t j; /* Single MQTT task, never called by the receive callback. */
+    size_t len = strlen(r->text);
+    if (envelope_id(r->text, len, id) || r->reject) return -1;
     j.p = r->text;
-    j.limit = r->text + sizeof(r->text);
-    j.id = (span_t){0};
+    j.limit = r->text + len;
     j.params = j.invalid = 0;
     cmd_meta_reset(&j.cmd);
     j.cmd.recv_ms = r->received;
     spaces(&j);
-    int bad = value(&j, 0, ENVELOPE);
-    if (!j.id.begin) return -1;
-    size_t n = (size_t)(j.id.end - j.id.begin);
-    memcpy(id, j.id.begin, n);
-    id[n] = 0;
-    if (bad || r->reject || j.invalid || !j.params) return -1;
+    /* Extracting a reply address is never enough to execute the command. */
+    if (value(&j, 0, ENVELOPE) || j.invalid || !j.params) return -1;
     spaces(&j);
-    if (*j.p || !cmd_meta_has_action(&j.cmd)) return -1;
+    if (*j.p || !cmd_meta_valid_cloud_action(&j.cmd)) return -1;
     *cmd = j.cmd;
     return 0;
 }
 
+static int transport_ready(void)
+{
+    return LOAD(g_running) && !provision_service_active() && provision_service_connected();
+}
+
 static int allowed(void)
 {
-    return LOAD(g_running) && !app_monitor_mqtt_pause_requested() &&
-           !provision_service_active() && provision_service_connected();
+    return !app_monitor_mqtt_pause_requested() && transport_ready();
 }
 
 static void mqtt_disconnect_callback(void *args)
@@ -513,7 +540,7 @@ static int publish(const char *topic, int n)
     pub->len = n;
     pub->qos = QOS0;
     pub->retained = 0;
-    if (!allowed() || !iot_mqtt_is_connected()) return -1;
+    if (!transport_ready() || !iot_mqtt_is_connected()) return -1;
     return MqttApiPublish(g_mqtt, pub) == MQTT_STATUS_SUCCESS ? 0 : -1;
 }
 
@@ -521,7 +548,7 @@ static int publish_property_post(const app_post_t *post)
 {
     MQTT_PUB_T *pub = &g_tx.publish;
     int n = app_monitor_format_post(pub->data, sizeof(pub->data), ++g_msg_id, post);
-    if (publish(g_topic_post, n)) return -1;
+    if (app_monitor_mqtt_pause_requested() || publish(g_topic_post, n)) return -1;
     app_monitor_post_sent(post);
     return 0;
 }
@@ -533,7 +560,7 @@ static int set_reply(const char *id, int code)
     return publish(g_topic_set_reply, n);
 }
 
-static int dispatch(void)
+static int dispatch_epoch(uint32_t epoch, int draining)
 {
     static uint32_t last_log;
     uint32_t now = app_monitor_now_ms();
@@ -547,7 +574,9 @@ static int dispatch(void)
     unsigned stop = LOAD(g_rej_in);
     for (unsigned i = LOAD(g_rej_out); i != stop; ++i) {
         const reject_t *rej = &g_reject[i % REJ_SLOTS];
-        int failed = rej->epoch == LOAD(g_epoch) && set_reply(rej->id, 400);
+        int stale = rej->epoch != epoch;
+        if (stale) dropped(1);
+        int failed = !stale && set_reply(rej->id, 400);
         STORE(g_rej_out, i + 1);
         if (failed) return -1;
     }
@@ -556,15 +585,25 @@ static int dispatch(void)
     rx_t *r = &g_rx[out % RX_SLOTS];
     char id[ID_CAP] = {0};
     cmd_meta_t cmd;
-    int ok = r->epoch == LOAD(g_epoch) && decode(r, &cmd, id) == 0;
+    int stale = r->epoch != epoch;
+    int ok = !stale && decode(r, &cmd, id) == 0;
     STORE(g_out, out + 1);
-    if (!id[0]) {
-        HDF_LOGW("%s stale frame or invalid envelope", MQTT_TAG);
+    if (stale || !id[0]) {
+        dropped(1);
         return 0;
     }
-    if (!allowed() || !iot_mqtt_is_connected()) return -1;
-    int code = ok && !app_monitor_submit_cmd(&cmd) ? 200 : 400;
+    if (!transport_ready() || !iot_mqtt_is_connected()) {
+        dropped(1);
+        return -1;
+    }
+    /* A pause stops submissions, not the reply for an already received set. */
+    int code = ok && !draining && !app_monitor_submit_cmd(&cmd) ? 200 : 400;
     return set_reply(id, code);
+}
+
+static int dispatch(void)
+{
+    return dispatch_epoch(LOAD(g_epoch), 0);
 }
 
 static void sleep_ms(unsigned ms)
@@ -655,9 +694,24 @@ static int mqtt_release_step(void)
 
 static int mqtt_cleanup(void)
 {
-    STORE(g_epoch, 0);
-    STORE(g_online, 0);
+    /* On a requested pause, stop intake first. The current worker still
+     * owns STA until mqtt_end; reject its bounded backlog before release. */
     uint32_t started = app_monitor_now_ms();
+    while (__atomic_exchange_n(&g_rx_gate, 1, __ATOMIC_ACQ_REL)) {
+        if (app_monitor_now_ms() - started >= MQTT_CLEANUP_WAIT_MS) {
+            mqtt_timeout("RX close");
+            return -1;
+        }
+        osDelay(1);
+    }
+    uint32_t closing = __atomic_exchange_n(&g_epoch, 0, __ATOMIC_ACQ_REL);
+    STORE(g_rx_gate, 0);
+    if (closing && iot_mqtt_is_connected() && app_monitor_mqtt_pause_requested()) {
+        for (unsigned i = 0; i < RX_SLOTS; ++i) {
+            if (dispatch_epoch(closing, 1) || LOAD(g_out) == LOAD(g_in)) break;
+        }
+    }
+    STORE(g_online, 0);
     while (g_mqtt) {
         if (app_monitor_now_ms() - started >= MQTT_CLEANUP_WAIT_MS) {
             mqtt_timeout("cleanup");
@@ -666,8 +720,13 @@ static int mqtt_cleanup(void)
         if (!mqtt_release_step()) g_mqtt = NULL;
         else sleep_ms(APP_MQTT_TASK_TICK_MS);
     }
-    STORE(g_out, LOAD(g_in));
-    STORE(g_rej_out, LOAD(g_rej_in));
+    /* No old producer can commit past the epoch exchange. Account for
+     * undrainable entries on stop, connection loss or a failed reply. */
+    unsigned in = LOAD(g_in), rej = LOAD(g_rej_in);
+    unsigned pending = (in - LOAD(g_out)) + (rej - LOAD(g_rej_out));
+    if (pending) dropped(pending);
+    STORE(g_out, in);
+    STORE(g_rej_out, rej);
     app_monitor_mqtt_end();
     return 0;
 }
@@ -710,17 +769,12 @@ static void mqtt_task(void *arg)
     (void)arg;
     if (!build_topics()) {
         while (LOAD(g_running)) {
-            /* A previous cleanup timed out: retry only teardown, not Wi-Fi,
-             * authentication or a second connect on the retained handle. */
-            if (!g_mqtt) {
-                if (wifi_connect_forever()) break;
-                if (!app_monitor_mqtt_begin()) continue;
-                if (allowed() && !mqtt_connect_once()) online_loop();
-            }
-            if (mqtt_cleanup()) {
-                if (LOAD(g_running)) sleep_ms(APP_MQTT_TASK_TICK_MS);
-                continue;
-            }
+            if (wifi_connect_forever()) break;
+            if (!app_monitor_mqtt_begin()) continue;
+            if (allowed() && !mqtt_connect_once()) online_loop();
+            /* Every successful begin owns a mandatory teardown, even after
+             * stop. Never reconnect or clear alive while the handle is held. */
+            while (mqtt_cleanup()) sleep_ms(APP_MQTT_TASK_TICK_MS);
             for (unsigned wait = 0; wait < APP_MQTT_RECONNECT_INTERVAL_MS && allowed();
                  wait += APP_MQTT_TASK_TICK_MS) sleep_ms(APP_MQTT_TASK_TICK_MS);
         }
@@ -734,7 +788,10 @@ int iot_mqtt_start(void)
     const osThreadAttr_t attr = {
         .name = "coldchain_mqtt", .stack_size = MQTT_TASK_STACK, .priority = osPriorityNormal
     };
-    if (__atomic_exchange_n(&g_alive, 1, __ATOMIC_ACQ_REL)) return LOAD(g_running) ? 0 : -1;
+    int idle = 0;
+    if (!__atomic_compare_exchange_n(&g_alive, &idle, 1, 0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) {
+        return LOAD(g_running) ? 0 : -2; /* Teardown pending: caller may retry later. */
+    }
     STORE(g_running, 1);
     if (!osThreadNew(mqtt_task, NULL, &attr)) {
         STORE(g_running, 0);

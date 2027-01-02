@@ -668,11 +668,47 @@ int oled_show_line(int line, const char *text)
 /* ========================================================================= */
 /* 统一初始化/去初始化                                                        */
 /* ========================================================================= */
+/* MCU reset (SWD flash/reset) during an I2C read can leave a slave holding SDA
+ * low; the STM32 peripheral then reports timeout/no-ACK on every probe. Before
+ * opening the HDF bus, release PB8/PB9 from AF4 and clock SCL nine times with
+ * SDA high-impedance, then generate a STOP and hand the pins back to AF4. */
+static void i2c_bus_recover(void)
+{
+    volatile uint32_t *const rcc_ahb1enr = (volatile uint32_t *)0x40023830u;
+    volatile uint32_t *const gpiob = (volatile uint32_t *)0x40020400u;
+
+    *rcc_ahb1enr |= 1u << 1; /* GPIOB clock */
+    (void)*rcc_ahb1enr;
+    gpiob[0] = (gpiob[0] & ~((3u << 16) | (3u << 18))) | (1u << 16); /* PB8 out, PB9 in */
+    gpiob[1] |= 1u << 8;  /* PB8 open-drain */
+    gpiob[2] = (gpiob[2] & ~((3u << 16) | (3u << 18))) | (1u << 16) | (1u << 18);
+    gpiob[5] |= 1u << 8;  /* SCL high (released) */
+
+    for (int i = 0; i < 9; ++i) {
+        gpiob[5] &= ~(1u << 8); /* SCL low */
+        osDelay(1);
+        gpiob[5] |= 1u << 8;    /* SCL high */
+        osDelay(1);
+    }
+    /* STOP: take SDA low, raise SCL, then release SDA high. */
+    gpiob[0] = (gpiob[0] & ~(3u << 18)) | (1u << 18); /* PB9 out */
+    gpiob[1] |= (1u << 8) | (1u << 9);                /* both open-drain */
+    gpiob[5] |= 1u << 8;
+    gpiob[5] &= ~(1u << 9);
+    osDelay(1);
+    gpiob[5] |= (1u << 8) | (1u << 9);
+    osDelay(1);
+    /* Hand PB8/PB9 back as AF4 open-drain for the HDF I2C1 peripheral. */
+    gpiob[3] = (gpiob[3] & ~0xFFu) | 0x44u; /* AFRH: pin8=AF4, pin9=AF4 */
+    gpiob[0] = (gpiob[0] & ~((3u << 16) | (3u << 18))) | (2u << 16) | (2u << 18);
+}
+
 static int sensor_i2c_init_locked(void)
 {
     if (g_i2c != NULL) {
         return 0;
     }
+    i2c_bus_recover();
     g_i2c = I2cOpen(APP_I2C_BUS_NUM);
     if (g_i2c == NULL) {
         HDF_LOGE("%s I2cOpen(%d) failed", SENSOR_TAG, APP_I2C_BUS_NUM);

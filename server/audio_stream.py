@@ -1,6 +1,6 @@
 """流式点歌：protocol/audio/ima_block_v1.md 块格式、音源转换和曲目目录。
 
-标称每块 256 个样本时，音频负载 4 KB/s = 4000 B/s，含头 4.5 KB/s = 36000 bit/s。
+标称 256 样本：负载 128 B，含头 144 B/32 ms；纯负载 4000 B/s，含头 4500 B/s（36 kbit/s），未含 HTTP/TCP/串口/Wi-Fi 开销，非实测稳定安全线。
 """
 from __future__ import annotations
 

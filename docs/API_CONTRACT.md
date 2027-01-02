@@ -1,6 +1,6 @@
 # 冷链监测仪 项目契约（所有子任务必须遵守）
 
-> 下文先列原有接口，再列扩展契约。多端新实现以「命令元数据」「上行回执与扩展遥测」「音乐流与 HTTP API 扩展」「设备配网与 NFC」为准，尤其是控制响应、WS 帧和执行结果；原五项控制请求仍兼容。
+> 下文先列原有接口，再列扩展契约。多端新实现以「命令元数据」「上行回执与扩展遥测」「音乐流与 HTTP API 扩展」「设备配网与 NFC」为准，尤其是控制响应、WS 帧和执行结果；原五项控制请求仍兼容。 **仅限隔离实验**，见[安全边界](#音频与控制台安全边界)。
 
 工程根目录：`E:\Aiproject\鸿蒙单片机`（Windows）。已有 `资料/`（厂商资料：驱动、芯片手册、硬件原理图、引脚分配表、OpenHarmony v4.0-release 源码 tar、开发实验教程 PDF）——只读，不要修改。
 
@@ -61,7 +61,7 @@
 
 | 参数 | 类型 | 范围 / 默认 | 说明 |
 |---|---|---|---|
-| `cmd_id` | string | 1..32 个字符，`[A-Za-z0-9_-]`；缺省由服务端生成 16 位 hex | 应用命令 ID，关联 HTTP、WS 和设备回执 |
+| `cmd_id` | string | 1..32 个字符，`[A-Za-z0-9_-]`；仅 HTTP 请求省略时由服务端生成 16 位 hex | Alink 动作必填，关联 HTTP、WS 和设备回执 |
 | `cmd_ttl_ms` | int | 1000..60000，默认 10000 | 相对设备接收时刻的有效期，单位 ms |
 | `state_version` | int | 0..2147483647，默认 0 | 0 不校验；正值与设备当前版本不等则 `rejected`，`reason=3` |
 | `cmd_led` | int | 0/1 | 暖白 LED（PF9）关/开，受人工租约约束 |
@@ -93,8 +93,8 @@
 
 ### 接收、执行与物理反馈
 
-1. **云端接收**：set 信封 `id` 是平台请求 ID，不是 `cmd_id`。`thing/service/property/set_reply` 的 ack 原样回显它：`{"id":<同>,"code":200|400,"data":{}}`。200 仅表示接收（pending），400 表示请求未通过；两者都不是执行完成。
-2. **板端执行**：以设备 post 中的 `cmd_id` + `cmd_result` + `cmd_reason` 为准。每次接收命令恰发一次命令终态回执（applied / rejected / expired / duplicate）。仅队列等待、音乐预缓冲等延迟执行时先发 `accepted(0)`；立即执行直接发终态。文中 `reason` 对应 `cmd_reason`。
+1. **云端接收**：`thing/service/property/set_reply` 回显平台信封 `id`，它不是 `cmd_id`。200 只表示受理，400 为入口拒绝。缺少 `cmd_id` 的直发 Alink 动作在执行前拒收；可关联外层 `id` 时回 `set_reply.code=400`，不生成虚假执行终态。无法恢复外层 ID 或拒收队列也满时不保证有回复。
+2. **板端执行**：以设备 post 中的 `cmd_id` + `cmd_result` + `cmd_reason` 为准。对已受理动作生成一次命令终态（applied / rejected / expired / duplicate）；仅排队、预缓冲等延迟执行先报 `accepted(0)`。入口拒收与执行终态分开，QoS 0 不保证送达。
 3. **物理反馈**：这里仅 SHT31 温湿度为实际测量；灯、风扇、蜂鸣器均为输出状态。不能把 pending、applied 或输出置位显示成已经测得发光、转动或发声。
 
 ### 去重、时钟与仲裁
@@ -216,7 +216,7 @@ X-Sample-Rate: 8000
 X-Block-Samples: 256
 ```
 
-响应体是连续 IMA-ADPCM 块，HTTP 分片不等于块边界。每块为 **16 字节小端头** + payload，256 是标称样本数，以每块头内实际值为准。
+响应体是连续 IMA-ADPCM 块，HTTP 分片不是块边界。逐块按头内实际样本数解码。标称 256 样本：负载 128 B，含 16 B 块头共 144 B/32 ms；纯负载 4000 B/s，含头 **4500 B/s（36 kbit/s）**。未含 HTTP/TCP/串口/Wi-Fi 开销，两者都不是已验证的稳定安全线。 实板吞吐、抖动和重传均为 UNTESTED；须在 MQTT 与遥测并发下实测后再定采样率，变更须重新协商协议。
 
 | 字节偏移 | 字段 | 类型与约束 |
 |---|---|---|
@@ -304,3 +304,9 @@ NFC 按 NDEF 记录类型区分：既有签收口令使用文本记录；配网�
 {"productKey":"...","deviceName":"...","deviceSecret":"...","regionId":"cn-shanghai","accessKeyId":"...","accessKeySecret":"...","iotInstanceId":"iot-06z00hqfmjy48dl","uid":"...","amqpHost":"...","amqpPort":5671,"consumerGroupId":"...","clientId":"...","queueName":"..."}
 ```
 缺失字段可为空串；后端需容错。严禁把真实密钥提交进文档/前端/最终答复。
+
+## 音频与控制台安全边界
+
+> **音频与控制台仅限隔离实验环境原型，不得接入公网或真实业务网络。**
+> 板端 `stream_client` 取流仅支持 `http://` + 数值 IPv4，不解析域名、不支持 TLS/HTTPS。服务端 TLS 反代不能让板端支持 HTTPS；`X-Console-Token` 仍通过明文 HTTP 请求头发送。
+> 公网部署前须补齐域名解析、安全传输（TLS 或等效保护）、端到端验证，并分离控制台凭证与设备凭证。BSP 厂商驱动明文日志、缺少生产登录/鉴权及逐设备授权均阻断生产部署；解决前不得使用真实凭据。

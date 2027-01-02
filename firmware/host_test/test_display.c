@@ -176,6 +176,20 @@ static void test_font(void)
     check_int("scale two advances twelve pixels", f.px[1][4] == f.px[1][16] && f.px[1][4], 1);
     check_int("scaled width", fb_text_width("!!", 2), 22);
     check_int("scaled glyph marks both pages", f.dirty, 3);
+    /* Mixed Chinese/ASCII line: one 12 px cell height for every glyph. */
+    fb_clear(&f);
+    check_int("two CJK glyphs advance 24 px", fb_draw_text_cn(&f, 0, 0, "温度", 64, 1), 24);
+    check_int("CJK glyphs paint pixels", lit(&f, 0, 0, 24, 12) > 40, 1);
+    check_int("mixed line width 24 + 6 + 6 + 2 + 6", fb_draw_text_cn(&f, 0, 0, "温度28.1", 64, 1), 44);
+    int digit_rows = 0;
+    for (int y = 0; y < 12; ++y) {
+        digit_rows += lit(&f, 24, y, 20, 1) > 0;
+    }
+    check_int("12 px digits keep the baseline in an 8-row band", digit_rows >= 8, 1);
+    check_int("whole glyph dropped instead of clipped",
+              fb_draw_text_cn(&f, 0, 0, "温度28.1", 43, 1), 38);
+    check_int("negative reading fits beside the label",
+              fb_text_width_cn("温度-18.5"), 49);
 }
 
 static int avatar_in_bounds(const avatar_t *a, int x0, int y0, int size)
@@ -200,11 +214,22 @@ static int avatar_in_bounds(const avatar_t *a, int x0, int y0, int size)
 static void test_avatar(void)
 {
     avatar_t a;
+    oled_fb_t first, second;
     puts("\n== Avatar ==");
     avatar_init(&a, 0);
     check_int("default armed", a.state, AVATAR_ARMED);
-    avatar_tick(&a, 50);
-    check_int("breathing eases from rest", a.breath_q8 < 0 && a.breath_q8 > -512, 1);
+    for (int i = 1; i <= 20; ++i) {
+        avatar_tick(&a, (uint32_t)i * 50);
+    }
+    fb_clear(&first);
+    avatar_render(&a, &first, 0, 0, 64);
+    for (int i = 21; i <= 24; ++i) {
+        avatar_tick(&a, (uint32_t)i * 50);
+    }
+    fb_clear(&second);
+    avatar_render(&a, &second, 0, 0, 64);
+    check_int("armed idle holds still between blinks",
+              memcmp(first.px, second.px, sizeof(first.px)), 0);
     avatar_tick(&a, a.next_blink_ms);
     check_int("blink closed", a.blink_q8, 256);
     avatar_tick(&a, 3100);
@@ -230,8 +255,14 @@ static void test_avatar(void)
     }
     check_int("exclamation converges", a.exclaim_q8, 256);
     avatar_set_state(&a, AVATAR_UNLOCKED, 5250);
-    avatar_tick(&a, 5500);
-    check_int("unlock bounces", a.state == AVATAR_UNLOCKED && a.bounce_q8 > 0, 1);
+    avatar_tick(&a, 5550); /* past the 300 ms entry squash */
+    fb_clear(&first);
+    avatar_render(&a, &first, 0, 0, 64);
+    avatar_tick(&a, 5700);
+    fb_clear(&second);
+    avatar_render(&a, &second, 0, 0, 64);
+    check_int("unlocked face holds still after entry squash",
+              memcmp(first.px, second.px, sizeof(first.px)), 0);
     avatar_init(&a, UINT32_MAX - 39);
     avatar_post_event(&a, AVATAR_EV_MUSIC, UINT32_MAX - 39, 100);
     avatar_tick(&a, 10);
@@ -261,6 +292,7 @@ static void test_avatar(void)
 enum { PAGE_BYTES = FB_WIDTH + 3, WIRE_CAP = FB_PAGES * PAGE_BYTES };
 static struct { uint8_t data, cmd; } g_wire[WIRE_CAP];
 static int g_bytes;
+static int g_page_writes;
 static uint8_t g_panel[FB_PAGES][FB_WIDTH];
 
 void OledWrByte(uint8_t dat, uint8_t cmd)
@@ -268,6 +300,9 @@ void OledWrByte(uint8_t dat, uint8_t cmd)
     if (g_bytes < WIRE_CAP) {
         g_wire[g_bytes].data = dat;
         g_wire[g_bytes].cmd = cmd;
+    }
+    if (cmd == 0 && (dat & 0xf0) == 0xb0) {
+        ++g_page_writes;
     }
     ++g_bytes;
 }
@@ -280,27 +315,47 @@ static const oled_fb_t *frame(void)
 }
 
 /* Decode commands, check every data byte and replay the resulting panel.
- * Return the exact page bit mask, or -1 for any invalid/missing transfer. */
+ * A transfer is three command bytes (page, column high nibble, column low
+ * nibble) followed by a run of data bytes for consecutive columns -- whole
+ * page or window, in any order. Return the exact page bit mask, or -1 for
+ * any invalid/missing/incomplete transfer. */
 static int wire_mask(void)
 {
     const oled_fb_t *f = frame();
-    if (g_bytes > WIRE_CAP || g_bytes % PAGE_BYTES != 0) {
+    if (g_bytes > WIRE_CAP) {
         return -1;
     }
     int mask = 0;
-    for (int i = 0; i < g_bytes; i += PAGE_BYTES) {
+    int i = 0;
+    while (i < g_bytes) {
+        if (i + 3 >= g_bytes) {
+            return -1;
+        }
         int p = g_wire[i].data - 0xb0;
-        if ((unsigned)p >= FB_PAGES || (mask & (1 << p)) || g_wire[i].cmd != 0 ||
-            g_wire[i + 1].cmd != 0 || g_wire[i + 1].data != 0x10 ||
-            g_wire[i + 2].cmd != 0 || g_wire[i + 2].data != 0x00) {
+        if (g_wire[i].cmd != 0 || (unsigned)p >= FB_PAGES || (mask & (1 << p))) {
+            return -1;
+        }
+        if (g_wire[i + 1].cmd != 0 || (g_wire[i + 1].data & 0xf0) != 0x10 ||
+            g_wire[i + 2].cmd != 0 || (g_wire[i + 2].data & 0xf0) != 0x00) {
+            return -1;
+        }
+        int col = ((g_wire[i + 1].data & 0x0f) << 4) | (g_wire[i + 2].data & 0x0f);
+        if (col >= FB_WIDTH) {
             return -1;
         }
         mask |= 1 << p;
-        for (int x = 0; x < FB_WIDTH; ++x) {
-            if (g_wire[i + 3 + x].cmd != 1 || g_wire[i + 3 + x].data != f->px[p][x]) {
+        i += 3;
+        int n = 0;
+        while (i < g_bytes && g_wire[i].cmd == 1) {
+            if (col + n >= FB_WIDTH || g_wire[i].data != f->px[p][col + n]) {
                 return -1;
             }
-            g_panel[p][x] = g_wire[i + 3 + x].data;
+            g_panel[p][col + n] = g_wire[i].data;
+            ++n;
+            ++i;
+        }
+        if (n == 0) {
+            return -1;
         }
     }
     return memcmp(g_panel, f->px, sizeof(g_panel)) == 0 ? mask : -1;
@@ -309,6 +364,7 @@ static int wire_mask(void)
 static int tick(uint32_t now)
 {
     g_bytes = 0;
+    g_page_writes = 0;
     display_tick(now);
     return wire_mask();
 }
@@ -319,9 +375,28 @@ static int row_matches(int line, int split, const char *expected)
     oled_fb_t ref;
     int left = split ? 64 : 0;
     fb_clear(&ref);
-    fb_draw_text(&ref, split ? 66 : 0, 4 + line * 16, expected, 1, 1);
+    fb_draw_text_cn(&ref, split ? 64 : 0, split ? line * 16 + 2 : line * 16 + 4, expected,
+                    split ? FB_WIDTH - 64 : FB_WIDTH, 1);
     for (int p = 2 * line; p < 2 * line + 2; ++p) {
         if (memcmp(&frame()->px[p][left], &ref.px[p][left], FB_WIDTH - left)) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/* Metric row: CJK label on the left, reading flush to the right edge. */
+static int metric_matches(int line, const char *label, const char *value)
+{
+    oled_fb_t ref;
+    fb_clear(&ref);
+    fb_draw_text_cn(&ref, 64, line * 16 + 2, label, FB_WIDTH - 64, 1);
+    if (value[0]) {
+        int right = FB_WIDTH - fb_text_width_cn(value);
+        fb_draw_text_cn(&ref, right, line * 16 + 2, value, FB_WIDTH - 64, 1);
+    }
+    for (int p = 2 * line; p < 2 * line + 2; ++p) {
+        if (memcmp(&frame()->px[p][64], &ref.px[p][64], FB_WIDTH - 64)) {
             return 0;
         }
     }
@@ -374,31 +449,54 @@ static void test_display(void)
     check_int("static text skips writes", tick(200), 0);
 }
 
+static void test_metric_rows(void)
+{
+    puts("\n== Metric rows: only 温度 and 湿度, label left, reading right-aligned ==");
+    display_init(0);
+    display_set_metric(1, "温度", "28.8");
+    display_set_metric(2, "湿度", "25.1");
+    check_int("two metric rows flush the right column", tick(0), 0xff);
+    check_int("temperature row is line 1", metric_matches(1, "温度", "28.8"), 1);
+    check_int("humidity row is line 2", metric_matches(2, "湿度", "25.1"), 1);
+    check_int("top and bottom rows stay empty",
+              lit(frame(), 64, 0, 64, 16) + lit(frame(), 64, 48, 64, 16), 0);
+    /* 28.8 needs 20 px and starts at x=108, 9.5 needs 14 and starts at x=114:
+     * both end at the panel edge, so only the wide reading reaches x=108..110. */
+    display_set_metric(2, "湿度", "9.5");
+    tick(5);
+    check_int("wide and narrow readings share the right edge",
+              lit(frame(), 108, 18, 3, 12) > 0 && lit(frame(), 108, 34, 3, 12) == 0, 1);
+    display_set_metric(2, "湿度", "-18.5");
+    check_int("negative reading repaints its row only", tick(10), 0x30);
+    check_int("negative reading row", metric_matches(2, "湿度", "-18.5"), 1);
+    display_set_text_line(1, "T:28.8C");
+    check_int("text line clears an older reading", tick(20), 0x0c);
+    check_int("text row replaces the metric", row_matches(1, 1, "T:28.8C"), 1);
+}
+
 static void test_priority(void)
 {
     puts("\n== Priority and repeated ticks ==");
     display_init(0);
-    display_set_text_line(0, "NORMAL");
-    display_set_text_line(1, "T:25.0C");
+    display_set_metric(1, "温度", "25.0");
+    display_set_metric(2, "湿度", "50.0");
     display_set_lock_state(1, 1);
     display_post_event(AVATAR_EV_MUSIC, 2, 500);
     check_int("alarm immediate flush", tick(2), 0xff);
-    check_int("alarm ahead of text and decorations", row_matches(0, 1, "ALARM!"), 1);
-    check_int("alarm retains telemetry", row_matches(1, 1, "T:25.0C"), 1);
+    check_int("alarm keeps temperature visible", metric_matches(1, "温度", "25.0"), 1);
+    check_int("alarm keeps humidity visible", metric_matches(2, "湿度", "50.0"), 1);
     check_int("alarm retains split avatar", lit(frame(), 0, 0, 64, 64) > 0, 1);
-    display_set_text_line(0, "LATEST");
     display_post_event(AVATAR_EV_ERROR, 10, 150);
     tick(20);
-    check_int("alarm ahead of error", row_matches(0, 1, "ALARM!"), 1);
+    check_int("error leaves temperature alone", metric_matches(1, "温度", "25.0"), 1);
+    check_int("error leaves humidity alone", metric_matches(2, "湿度", "50.0"), 1);
+    check_int("error adds no text rows",
+              lit(frame(), 64, 0, 64, 16) + lit(frame(), 64, 48, 64, 16), 0);
     display_set_lock_state(2, 40);
     display_post_event(AVATAR_EV_NET_REPORT, 45, 500);
     tick(50);
-    check_int("error ahead of decoration", row_matches(0, 1, "ERROR!"), 1);
-    display_set_mode(DISPLAY_MODE_TEXT, 60);
-    tick(159);
-    check_int("error persists in TEXT until deadline", row_matches(0, 0, "ERROR!"), 1);
-    check_int("expiry refreshes top row only", tick(160), 3);
-    check_int("latest line restored after expiry", row_matches(0, 0, "LATEST"), 1);
+    check_int("decoration queued behind error leaves readings alone",
+              metric_matches(1, "温度", "25.0") && metric_matches(2, "湿度", "50.0"), 1);
     display_set_mode(DISPLAY_MODE_SPLIT, 200);
     int ok = 1, partial = 0, total = 0;
     for (int i = 0; i < 100; ++i) {
@@ -461,6 +559,22 @@ static int face_size(const oled_fb_t *f, int width, int height)
     return w == width && h == height;
 }
 
+/* Count pixels that differ outside the given box (x, y, w, h). */
+static int diff_outside(const oled_fb_t *p, const oled_fb_t *q,
+                        int x, int y, int w, int h)
+{
+    int n = 0;
+    for (int j = 0; j < FB_HEIGHT; ++j) {
+        for (int i = 0; i < FB_WIDTH; ++i) {
+            int inside = i >= x && i < x + w && j >= y && j < y + h;
+            if (!inside && fb_get_pixel(p, i, j) != fb_get_pixel(q, i, j)) {
+                ++n;
+            }
+        }
+    }
+    return n;
+}
+
 static void test_entry_phases(void)
 {
     avatar_t a;
@@ -471,37 +585,41 @@ static void test_entry_phases(void)
     avatar_tick(&a, start + 499);
     fb_clear(&first);
     avatar_render(&a, &first, 0, 0, 64);
-    /* The face starts at row 15; shake cannot light the glyph band. */
-    check_int("alarm glyph visible through 499 ms", lit(&first, 0, 0, 64, 15) > 0, 1);
     avatar_set_state(&a, AVATAR_ALARM, start + 500);
     avatar_tick(&a, start + 500);
     fb_clear(&second);
     avatar_render(&a, &second, 0, 0, 64);
-    check_int("alarm glyph off at 500 ms", lit(&second, 0, 0, 64, 15), 0);
+    /* The glyph is carved out of the cloud's top lobe: lighting it only
+     * removes pixels inside its own 10 x 14 box at (27, 2). */
+    check_int("alarm glyph carves the cloud through 499 ms",
+              lit(&first, 27, 2, 10, 14) < lit(&second, 27, 2, 10, 14), 1);
+    check_int("alarm flash only edits the glyph box",
+              diff_outside(&first, &second, 27, 2, 10, 14), 0);
     check_int("flash phases differ", memcmp(first.px, second.px, sizeof(first.px)) != 0, 1);
     avatar_tick(&a, start + 1000);
     fb_clear(&first);
     avatar_render(&a, &first, 0, 0, 64);
-    check_int("alarm glyph returns at 1000 ms", lit(&first, 0, 0, 64, 15) > 0, 1);
+    check_int("alarm glyph returns at 1000 ms",
+              lit(&first, 27, 2, 10, 14) < lit(&second, 27, 2, 10, 14), 1);
 
     avatar_init(&a, start);
     avatar_set_state(&a, AVATAR_UNLOCKED, start);
     avatar_tick(&a, start + 100);
     fb_clear(&first);
     avatar_render(&a, &first, 0, 0, 64);
-    check_int("unlock compressed 58x34", face_size(&first, 58, 34), 1);
+    check_int("unlock compressed 63x49", face_size(&first, 63, 49), 1);
     check_int("compressed face confined to left half", avatar_in_bounds(&a, 0, 0, 64), 1);
     avatar_set_state(&a, AVATAR_UNLOCKED, start + 150);
     avatar_tick(&a, start + 200);
     fb_clear(&second);
     avatar_render(&a, &second, 0, 0, 64);
-    check_int("unlock stretched 44x48", face_size(&second, 44, 48), 1);
+    check_int("unlock stretched 55x57", face_size(&second, 55, 57), 1);
     check_int("stretched face confined to left half", avatar_in_bounds(&a, 0, 0, 64), 1);
     check_int("squash and rebound differ", memcmp(first.px, second.px, sizeof(first.px)) != 0, 1);
     avatar_tick(&a, start + 300);
     fb_clear(&first);
     avatar_render(&a, &first, 0, 0, 64);
-    check_int("normal proportions restored after 300 ms", face_size(&first, 50, 42), 1);
+    check_int("normal proportions restored after 300 ms", face_size(&first, 59, 53), 1);
 }
 
 static void test_animation_traffic(void)
@@ -524,19 +642,20 @@ static void test_animation_traffic(void)
             }
         }
         exact &= mask == expected && display_dirty_pages() == 0;
-        priority &= row_matches(0, 1, state == AVATAR_ALARM ? "ALARM!" : "STATUS");
+        priority &= row_matches(0, 1, "STATUS");
         if (state == AVATAR_ALARM && (mask & 1)) {
             ++alarm_top_writes;
         }
         idle += mask == 0;
         partial += mask > 0 && mask < 0xff;
         full += mask == 0xff;
-        pages += g_bytes / PAGE_BYTES;
+        pages += g_page_writes;
     }
     check_int("200 ticks send exactly the changed pages", exact, 1);
     check_int("alarm text remains steady while glyph flashes", priority, 1);
-    /* Three seconds: entry, one rise and five visibility transitions. */
-    check_int("shaking alone never dirties the glyph page", alarm_top_writes, 7);
+    /* The cloud now fills the panel: every alarm tick shifts the outline
+     * through the glyph page, so all 60 alarm ticks repaint it. */
+    check_int("alarm shake touches the top page every tick", alarm_top_writes, 60);
     check_int("animation skips idle frames and avoids constant full refresh",
               idle > 0 && partial > 0 && full < 100, 1);
     printf("  200 ticks: idle=%d partial=%d full=%d pages=%d bytes=%d\n",
@@ -550,6 +669,7 @@ int main(void)
     test_font();
     test_avatar();
     test_display();
+    test_metric_rows();
     test_priority();
     puts("\n== Blink, alarm flash and unlock transition ==");
     test_blink_intervals();

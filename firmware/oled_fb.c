@@ -1,5 +1,6 @@
 #include "oled_fb.h"
 #include "font5x7.h"
+#include "font_cn12.h"
 
 #include <limits.h>
 #include <string.h>
@@ -278,6 +279,99 @@ int fb_text_width(const char *s, int scale)
     int64_t width = -scale;
     while (*s++) {
         width += (int64_t)6 * scale;
+        if (width >= INT_MAX) {
+            return INT_MAX;
+        }
+    }
+    return (int)width;
+}
+
+static const g12_glyph_t *g12_find(uint32_t cp)
+{
+    for (size_t i = 0; i < G12_GLYPH_COUNT; ++i) {
+        if (k_g12_glyphs[i].cp == cp) {
+            return &k_g12_glyphs[i];
+        }
+    }
+    return NULL;
+}
+
+/* Decode one UTF-8 scalar value; malformed bytes advance by one. */
+static uint32_t utf8_next(const char **ps)
+{
+    const unsigned char *p = (const unsigned char *)*ps;
+    uint32_t cp = *p;
+    int extra = cp >= 0xF0 ? 3 : cp >= 0xE0 ? 2 : cp >= 0xC0 ? 1 : 0;
+    if (extra == 0 || (cp >= 0xC0 && cp < 0xC2)) {
+        *ps = (const char *)p + 1;
+        return cp;
+    }
+    uint32_t mask = 0xFFu >> (extra + 2);
+    uint32_t value = cp & mask;
+    int i = 0;
+    for (; i < extra; ++i) {
+        if ((p[1 + i] & 0xC0u) != 0x80u) {
+            break;
+        }
+        value = (value << 6) | (p[1 + i] & 0x3Fu);
+    }
+    if (i != extra) {
+        *ps = (const char *)p + 1 + i;
+        return 0xFFFDu;
+    }
+    *ps = (const char *)(p + 1 + extra);
+    return value;
+}
+
+int fb_draw_text_cn(oled_fb_t *fb, int x, int y, const char *s, int max_w, int on)
+{
+    if (!s || max_w <= 0) {
+        return 0;
+    }
+    int64_t cursor = x;
+    int64_t limit = (int64_t)x + max_w;
+    while (*s) {
+        uint32_t cp = utf8_next(&s);
+        const g12_glyph_t *g = g12_find(cp);
+        if (g) {
+            if (cursor + g->adv > limit) {
+                break;
+            }
+            for (int row = 0; row < 12; ++row) {
+                uint16_t bits = g->row[row];
+                for (int col = 0; col < 16; ++col) {
+                    if (bits & (1u << (15 - col))) {
+                        fb_set_pixel(fb, (int)cursor + col, y + row, on);
+                    }
+                }
+            }
+            cursor += g->adv;
+        } else if (cp < 0x80) {
+            if (cursor + 6 > limit) {
+                break;
+            }
+            glyph(fb, cursor, y, (char)cp, 1, on);
+            cursor += 6;
+        }
+        /* Unknown CJK: skipped, layout of the remaining glyphs is unaffected. */
+    }
+    return (int)(cursor - x);
+}
+
+int fb_text_width_cn(const char *s)
+{
+    if (!s || !*s) {
+        return 0;
+    }
+    int64_t width = 0;
+    while (*s) {
+        uint32_t cp = utf8_next(&s);
+        const g12_glyph_t *g = g12_find(cp);
+        if (g) {
+            width += g->adv;
+        } else if (cp < 0x80) {
+            width += 6;
+        }
         if (width >= INT_MAX) {
             return INT_MAX;
         }

@@ -210,7 +210,7 @@ static void test_portal(void)
 
 typedef struct {
     wifi_cfg_t stored;
-    int opens, closes, starts, linked, save_fail, nfc_fail, checks, pending;
+    int opens, closes, starts, linked, save_fail, nfc_fail, checks, pending, close_busy;
 } mock_t;
 
 static int load(void *x, wifi_cfg_t *cfg)
@@ -234,7 +234,12 @@ static int open_ap(void *x, const char *s, const char *pwd)
     return s && pwd ? m->pending : -1;
 }
 
-static int close_ap(void *x) { ++((mock_t *)x)->closes; return 0; }
+static int close_ap(void *x)
+{
+    mock_t *m = x;
+    ++m->closes;
+    return m->close_busy ? -1 : 0;
+}
 static int linked(void *x) { return ((mock_t *)x)->linked; }
 static int nfc(void *x) { return ((mock_t *)x)->nfc_fail; }
 static int offline(void *x) { ++((mock_t *)x)->checks; return -1; }
@@ -310,6 +315,18 @@ static void test_provisioning(void)
     prov_enter(&p, UINT32_MAX - 10, "setup", "testonly");
     prov_tick(&p, 4990);
     CHECK("AP timeout across wrap", p.stage == PROV_FAILED && !p.ap_active && p.error_code == 6);
+
+    /* Shutdown must poll the original AP until the adapter acknowledges CLOSE. */
+    m.pending = 0;
+    m.close_busy = 1;
+    CHECK("shutdown setup", !prov_enter(&p, 5000, "setup", "testonly"));
+    CHECK("busy close owns AP", prov_exit(&p) == -PORTAL_ERR_BUSY && p.ap_closing && p.ap_active);
+    CHECK("no trial while closing", prov_submit(&p, "other", "", 5001) == -PORTAL_ERR_BUSY);
+    CHECK("no reopen while closing", prov_enter(&p, 5002, "setup", "testonly") == -PORTAL_ERR_BUSY);
+    m.close_busy = 0;
+    CHECK("delayed close completes", !prov_exit(&p) && !p.ap_active && !p.ap_closing && p.stage == PROV_IDLE);
+    int closed = m.closes;
+    CHECK("exit idempotent", !prov_exit(&p) && m.closes == closed);
 }
 
 int main(void)

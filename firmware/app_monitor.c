@@ -127,16 +127,14 @@ void app_monitor_mqtt_end(void)
     sh_unlock();
 }
 
-/* Private lifecycle probe: the worker can own provisioning before begin()
- * or be between sessions even when the connection flag is already clear. */
-extern int iot_mqtt_worker_alive(void);
-
 int app_monitor_mqtt_idle(void)
 {
+    /* Also fence startup, gaps between sessions and deferred SDK teardown. */
+    if (iot_mqtt_worker_alive()) return 0;
     sh_lock();
     int busy = g_sh.mqtt_busy;
     sh_unlock();
-    return !busy && !iot_mqtt_worker_alive() && !iot_mqtt_is_connected();
+    return !busy && !iot_mqtt_is_connected();
 }
 
 static int session_live(uint32_t session)
@@ -150,7 +148,9 @@ static int session_live(uint32_t session)
 
 static int enqueue(const cmd_meta_t *cmd, int cloud)
 {
-    if (!cmd || !cmd_meta_has_action(cmd)) return -1;
+    /* Local shell commands have no cloud receipt. Never give the network
+     * path that exemption, even when a caller bypasses the MQTT decoder. */
+    if (cloud ? !cmd_meta_valid_cloud_action(cmd) : !cmd_meta_has_action(cmd)) return -1;
     sh_lock();
     if (!g_sh.ready || (cloud && (g_sh.pause || !g_sh.mqtt_busy)) ||
         g_sh.count == APP_CMD_QUEUE_DEPTH || g_sh.used + g_sh.count > APP_ACK_QUEUE_DEPTH - 4) {
@@ -707,6 +707,16 @@ static void keys(uint32_t now)
     }
 }
 
+/* One decimal; the 12 px digits keep even a negative reading inside the column. */
+static void format_reading(char *out, size_t cap, double v, int valid)
+{
+    if (!valid) {
+        snprintf(out, cap, "--");
+        return;
+    }
+    snprintf(out, cap, "%.1f", v);
+}
+
 static void render(uint32_t now, int network)
 {
     provision_status_t s;
@@ -740,20 +750,16 @@ static void render(uint32_t now, int network)
             display_set_text_line(3, s.cloud_ok ? "Cloud online" : "Cloud pending");
         }
     } else {
-        char line[24];
+        char value[16];
         display_set_mode(DISPLAY_MODE_SPLIT, now);
-        display_set_text_line(0, g.state == APP_LOCK_UNLOCKED ? "UNLOCKED" : "ARMED");
-        snprintf(line, sizeof(line), "T:%.1fC", g.tel.temp_filtered);
-        display_set_text_line(1, g.tel.temp_valid ? line : "T:--");
-        snprintf(line, sizeof(line), "H:%.1f%%", g.tel.humidity);
-        display_set_text_line(2, g.tel.temp_valid ? line : "H:--");
-        snprintf(line, sizeof(line), "Tilt:%.1f", g.tel.tilt_angle);
-        const char *detail = g.tel.accel_valid ? line : "Tilt:--";
-        if (g.alarm == ALGO_ALARM_TEMP) detail = g.tel.temp_filtered < g.th.temp_min ? "TEMP LOW" : "TEMP HIGH";
-        else if (g.alarm == ALGO_ALARM_HUMI) detail = "HUMI ALARM";
-        else if (g.alarm == ALGO_ALARM_TILT) detail = "TILT ALARM";
-        else if (g.alarm == ALGO_ALARM_IMPACT) detail = "IMPACT";
-        display_set_text_line(3, detail);
+        /* Only temperature and humidity: lines 1 and 2 centre the pair on screen.
+         * Clear lines 0 and 3 so provisioning text never lingers after switching. */
+        display_set_text_line(0, "");
+        format_reading(value, sizeof(value), g.tel.temp_filtered, g.tel.temp_valid);
+        display_set_metric(1, "温度", value);
+        format_reading(value, sizeof(value), g.tel.humidity, g.tel.temp_valid);
+        display_set_metric(2, "湿度", value);
+        display_set_text_line(3, "");
     }
     if (g.event != AVATAR_EV_NONE) {
         display_post_event(g.event, now, 600);

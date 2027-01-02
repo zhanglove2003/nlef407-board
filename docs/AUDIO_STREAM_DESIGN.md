@@ -1,6 +1,6 @@
 # Issue #2：Wi-Fi 流式点歌与音频仲裁设计
 
-> 以 `protocol/audio/ima_block_v1.md` 为线格式基准。块编解码、压缩环、上采样、仲裁、HTTP 解析与服务端代码已有独立实现；不据此判定板端已能播放。实板出声、吞吐、DMA 时序及真实 socket 均 **UNTESTED**。
+> 以 `protocol/audio/ima_block_v1.md` 为线格式基准。块编解码、压缩环、上采样、仲裁、HTTP 解析与服务端代码已有独立实现；不据此判定板端已能播放。实板出声、吞吐、DMA 时序及真实 socket 均 **UNTESTED**。 **仅限隔离实验**，见[安全边界](#音频与控制台安全边界)。
 
 ## 1. 目标与审查决定
 
@@ -92,7 +92,7 @@ HTTP 实体由完整块连续拼接，无文件头或额外对齐。固定头 16
 4. 32 位运算后预测值限至 -32768..32767，输出该值；索引按低三位查 `[-1,-1,-1,-1,2,4,6,8]` 并限至 0..88。
 5. 总样本数 = Σ block_samples。最后一块即使整长也置 last，不追加空块。4096 样本 @8 kHz = 0.512 s。
 
-默认 `block_samples=256`：payload 128 B、整块 144 B、时长 32 ms。纯音频负载 4000 B/s（4 KB/s），含头 4500 B/s（4.5 KB/s）= **36000 bit/s**。
+标称 256 样本：负载 128 B，含 16 B 块头共 144 B/32 ms；纯负载 4000 B/s，含头 **4500 B/s（36 kbit/s）**。未含 HTTP/TCP/串口/Wi-Fi 开销，两者都不是已验证的稳定安全线。
 `server/audio_stream.py:264–267,285–290` 的 `bitrate_bps` 按完整标称块动态计算：`round((HEADER_BYTES + (BLOCK_SAMPLES+1)//2) * 8 * SAMPLE_RATE / BLOCK_SAMPLES)`。
 这不是负载字节率，也不含 HTTP/TCP 或串口开销；短尾块不改变目录标称值。
 `tools/gen_voice_prompts.py:2–8,30–40` 和 `voice_drv.c:141–179` 的 clip 是裸 nibble，16 kHz 提示直接送双声道。
@@ -200,7 +200,7 @@ int aa_music_epoch(const audio_arbiter_t *a);
 
 `board-workspace/specs/board-spec.md:21`：ESP-12F 接 USART3，TX/RX 为 PB10/PB11。沿用厂商 `esp_device.c`、`esp_usart.c` 的 `5A 4B` 帧协议。
 由 `wifi_sta_netif.c` 对接 STM32 lwIP，整机提供 `lwip/sockets.h`，不假设标准 AT 透传。
-保持 115200 基线，不单边改波特率。4 KB/s 是净负载目标而非安全线；先测与 MQTT 并发的持续吞吐、抖动及重传，改变采样率须重新协商协议。
+保持 115200 基线，不单边改波特率。实板吞吐、抖动和重传均为 UNTESTED；须在 MQTT 与遥测并发下实测后再定采样率，变更须重新协商协议。
 
 `stream_client.h:13–47` 使用 `stream_sock_ops_t` 的 connect、send、recv、close 回调，超时策略与真实 lwIP socket 由服务层提供。
 `audio_service.c:74–134` 要求 `CONSOLE_BASE_URL` 使用 HTTP 和字面 IPv4，可带端口与路径前缀；不支持 DNS 或 HTTPS。端点不可用不阻止本地提示。
@@ -228,7 +228,7 @@ X-Console-Token: <token>
 
 ```
 
-服务传入的 Host 包含显式指定的端口，客户端不再拼接；连接端口独立传递。`CONSOLE_TOKEN` 默认空，令牌不得进入 URL 或日志，明文 HTTP 限可信演示网络。
+Host 包含显式端口，连接端口独立传递。`CONSOLE_TOKEN` 默认空，服务端未配置令牌时仅本机可取流；远端板卡联调须使用隔离实验令牌，不写入 URL 或日志。
 `sc_poll` 增量发送与读取，允许短写和 `-SC_ERR_BUSY` 后重试。先消费 `out_len`，即使同轮 `sc_is_eof` 已成立；实体写完再通知 `as_finish`。
 `stream_client.c:127–185,283–314` 仅接受 HTTP/1.0 或 1.1 的 200，响应头总量上限 512 B。记录媒体类型，不自动强制核验音频专用响应头。
 
@@ -276,3 +276,9 @@ X-Console-Token: <token>
 
 板上音频型号见 `board-workspace/specs/board-spec.md:20`，实物、片内余量、共享 I²C 时延和 Wi-Fi 并发能力 **UNTESTED**。
 服务端块偏移恢复能力尚待约定；未提供就重启新流。若吞吐或内存不足则禁用音乐，保留原提示、报警与监测，不靠加大缓存掩盖长期带宽不足。
+
+## 音频与控制台安全边界
+
+> **音频与控制台仅限隔离实验环境原型，不得接入公网或真实业务网络。**
+> 板端 `stream_client` 取流仅支持 `http://` + 数值 IPv4，不解析域名、不支持 TLS/HTTPS。服务端 TLS 反代不能让板端支持 HTTPS；`X-Console-Token` 仍通过明文 HTTP 请求头发送。
+> 公网部署前须补齐域名解析、安全传输（TLS 或等效保护）、端到端验证，并分离控制台凭证与设备凭证。BSP 厂商驱动明文日志、缺少生产登录/鉴权及逐设备授权均阻断生产部署；解决前不得使用真实凭据。
