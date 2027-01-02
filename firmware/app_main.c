@@ -12,8 +12,10 @@
 
 #include "app_config.h"
 #include "app_monitor.h"
+#include "audio_service.h"
 #include "e_shell_list.h"
 #include "iot_mqtt.h"
+#include "provision_service.h"
 #include "voice_drv.h"
 
 /* ========================================================================= */
@@ -27,15 +29,28 @@ static void ColdChainEntry(void)
         printf("[coldchain] app_monitor_init failed, check I2C1 devices\r\n");
         return;
     }
-    if (voice_drv_init() == 0) {
-        (void)voice_drv_play(VOICE_ID_BOOT);
+
+    uint32_t now_ms = app_monitor_now_ms();
+    if (audio_service_init(now_ms) == 0) {
+        (void)audio_service_play_prompt(VOICE_ID_BOOT);
+    } else {
+        printf("[coldchain] audio service unavailable\r\n");
+    }
+    if (provision_service_init(now_ms) != 0) {
+        printf("[coldchain] Wi-Fi config unavailable, running offline\r\n");
+    } else if (!provision_service_has_config()) {
+        if (provision_service_start(now_ms) != 0) {
+            printf("[coldchain] provisioning start failed\r\n");
+        }
+    } else if (provision_service_boot_connect(now_ms) != 0) {
+        printf("[coldchain] Wi-Fi startup failed, running offline\r\n");
     }
     if (iot_mqtt_start() != 0) {
         printf("[coldchain] iot_mqtt_start failed, running offline\r\n");
     }
     printf("[coldchain] thresholds: T[%.1f, %.1f]C tilt_max=%.1f deg, report=%dms\r\n",
            APP_TEMP_MIN_DEFAULT, APP_TEMP_MAX_DEFAULT, APP_TILT_MAX_DEFAULT, APP_REPORT_PERIOD_MS);
-    printf("[coldchain] shell: e coldchain_debug (inject demo data), send NFC UNLOCK:2026 to unlock\r\n");
+    printf("[coldchain] shell: e coldchain_debug (inject demo data), use NFC Text to unlock\r\n");
 
     /* 永不返回；ctrl+c 触发 RunExample 终止线程并调用 ColdChainExit */
     app_monitor_task(NULL);
@@ -44,7 +59,12 @@ static void ColdChainEntry(void)
 static void ColdChainExit(void)
 {
     iot_mqtt_stop();
-    voice_drv_deinit();
+    if (!app_monitor_mqtt_idle()) {
+        printf("[coldchain] MQTT shutdown pending; dependencies retained\r\n");
+        return;
+    }
+    audio_service_deinit();
+    provision_service_stop();
     app_monitor_deinit();
     printf("[coldchain] stopped\r\n");
 }
@@ -129,7 +149,7 @@ static void ColdChainReg(void)
     snprintf(task.describe, sizeof(task.describe), "Cold-chain transport monitor");
     task.entryTask = ColdChainEntry;
     task.exitTask = ColdChainExit;
-    task.stackSize = (uint16_t)E_SHELL_STACK_SIZE; /* 截断为 0 时 e_shell_list.c 使用默认 E_SHELL_STACK_SIZE(64KB) */
+    task.stackSize = (uint16_t)(E_SHELL_STACK_SIZE); /* 截断为 0 时 e_shell_list.c 使用默认 E_SHELL_STACK_SIZE(64KB) */
     task.isAutoRun = 1; /* 上电自动运行 */
     task.isNoBlock = 0;
     AddNewExampleShellCmd(&task);

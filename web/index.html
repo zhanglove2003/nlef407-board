@@ -242,6 +242,7 @@
   .field input:focus { border-color: var(--line-strong); box-shadow: 0 0 0 3px rgba(34, 211, 238, .14); }
   .threshold-form .btn-primary { grid-column: 1 / -1; padding: 10px 12px; }
   .feedback { margin-top: 10px; padding: 8px 12px; border-radius: 10px; font-size: 12.5px; word-break: break-all; line-height: 1.45; }
+  .feedback.waiting { border: 1px solid rgba(251, 191, 36, .4); background: rgba(245, 158, 11, .10); }
   .feedback.ok { color: #a7f3d0; border: 1px solid rgba(52, 211, 153, .45); background: rgba(16, 185, 129, .13); }
   .feedback.err { color: #fecaca; border: 1px solid rgba(248, 113, 113, .5); background: rgba(239, 68, 68, .14); }
   .feedback .t { font-family: var(--mono); opacity: .7; margin-right: 6px; }
@@ -268,6 +269,55 @@
   .k-rearm { color: #a7f3d0; border-color: rgba(52, 211, 153, .55); background: rgba(16, 185, 129, .12); }
   .k-control { color: #cbd5e1; border-color: rgba(148, 163, 184, .45); background: rgba(100, 116, 139, .16); }
   .at-label { color: var(--muted); margin-left: 3px; }
+
+  /* ============ 统一控制台 ============ */
+  .btn, .field input, input[type="range"] { min-height: 42px; }
+  .panel, .panel-head > *, .status-group, .conn-note > *, .brand > * { min-width: 0; overflow-wrap: anywhere; }
+  .panel-head { flex-wrap: wrap; }
+  .panel-head h2 { white-space: normal; }
+  .console-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+  .console-grid .panel-sub, .command-log .panel-sub, .settings .panel-sub { color: var(--muted); font-size: 12px; }
+  .console-grid .panel-head, .command-log .panel-head { align-items: center; }
+  .console-grid .btn, .command-log .btn, .settings .btn { justify-content: center; align-items: center; }
+  .console-grid strong, .readout { color: var(--cyan); }
+  .console-grid .bar, .settings form, .command-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .console-grid .bar, .settings form { margin-top: 10px; }
+  .console-grid .label, .settings .field { flex: 1 1 140px; min-width: 0; }
+  #env-panel { grid-column: span 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+  #env-panel .env-status { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; color: var(--muted); font-size: 12px; }
+  .env-status b { color: var(--text); }
+  .env-status .pill { padding: 3px 10px; }
+  .lease { display: grid; grid-template-columns: 1fr minmax(110px, 32%); align-items: end; gap: 10px; margin-top: 10px; }
+  .lease .field { min-width: 0; }
+  .outputs .bar, .tracks .bar { padding-top: 9px; border-top: 1px solid var(--line); }
+  .music-controls .btn { flex: 1 1 auto; }
+  .volume-range { flex: 1 1 120px; min-width: 0; margin: 0; accent-color: var(--cyan); }
+  .tracks { max-height: 245px; overflow-y: auto; }
+  .tracks .bar { padding-right: 6px; }
+  .tracks .selected { color: var(--cyan); }
+  .tracks small, .outputs small { display: block; color: var(--muted); }
+  .now-playing { margin: 10px 0; padding: 12px; background: var(--panel-2); border-radius: 12px; border-left: 3px solid var(--cyan); }
+  .now-playing strong { font-size: 17px; }
+  .receipt { margin: 9px 0 0; font-size: 12.5px; }
+  .waiting { color: var(--amber); }
+  .applied { color: var(--green); }
+  .failed { color: #fca5a5; }
+  .oled-note { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .oled-note p { margin: 4px 0 0; }
+  .oled-note .event { animation: fadeEvent .4s ease 3s forwards; }
+  @keyframes fadeEvent { to { opacity: 0; } }
+  .demo-tools { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .settings, .command-log { margin-top: 12px; }
+  .command-steps { margin-top: 10px; align-items: stretch; }
+  .command-steps > div { flex: 1 1 180px; padding: 9px 12px; border-radius: 10px; background: var(--panel-2); }
+  .command-steps small { display: block; margin-bottom: 3px; color: var(--muted); }
+  .command-log .table-wrap { max-height: 320px; }
+  .command-log td small { display: block; color: var(--muted); }
+  .settings { padding-block: 4px; }
+  .settings summary { cursor: pointer; line-height: 42px; font-weight: 700; }
+  .settings form { align-items: end; max-width: 580px; }
+  .settings .panel-sub { margin: 8px 0; }
+  .settings-link { color: var(--cyan); padding: 10px 4px; }
 
   /* ============ 底部连接说明 ============ */
   .conn-note {
@@ -337,10 +387,21 @@
     .chart { height: 230px; }
     .alarm-popup { right: 12px; bottom: 12px; }
   }
-  @media (max-width: 460px) {
-    .metrics { grid-template-columns: minmax(0, 1fr); }
-    .btn-grid { grid-template-columns: minmax(0, 1fr); }
-    .threshold-form { grid-template-columns: minmax(0, 1fr); }
+  @media (max-width: 720px) {
+    #env-panel { grid-column: 1; grid-template-columns: minmax(0, 1fr); }
+    .metrics, .charts, .lower, .console-grid, .threshold-form, .btn-grid { grid-template-columns: minmax(0, 1fr); }
+    .command-steps { flex-direction: column; }
+    .command-steps > div { flex: auto; }
+    .brand h1, .pill, .lock-badge { white-space: normal; flex-wrap: wrap; }
+    .console-grid .btn { padding-inline: 10px; }
+    .command-log table, .command-log tbody { display: block; }
+    .command-log thead { display: none; }
+    .command-log tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 6px 0; border-bottom: 1px solid var(--line); }
+    .command-log td { padding: 3px 5px; border: 0; }
+    .command-log td::before { display: block; content: attr(data-label); color: var(--muted); font: 11px var(--sans); }
+    .command-log td.empty { grid-column: 1 / -1; }
+    .panel { padding-inline: 12px; }
+    .status-group, .pill, .lock-badge { max-width: 100%; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
@@ -379,6 +440,7 @@
           <em>lock_state={{ fmtInt(telemetry.lock_state) }}</em>
         </div>
         <div class="pill pill-demo" v-if="demoMode" id="pill-demo">DEMO 演示</div>
+        <a class="settings-link" href="#settings">设置</a>
       </div>
     </header>
 
@@ -393,23 +455,30 @@
 
     <!-- ================= 数据卡片 ================= -->
     <section class="metrics" aria-label="实时遥测数据">
-      <article class="card metric m-cyan" id="card-temp">
-        <div class="metric-top">
-          <span class="metric-label">当前温度（滤波）</span>
-          <span class="metric-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V4a2 2 0 0 0-4 0v10.76a4 4 0 1 0 4 0z"/></svg></span>
-        </div>
-        <div class="metric-value"><span class="num" id="temp-filtered">{{ fmt(telemetry.temp_filtered, 1) }}</span><span class="unit">℃</span></div>
-        <div class="metric-sub" title="temp_raw 原始值 / temp_filtered 滤波值（N=5 滑动平均）">raw <b class="mono" id="temp-raw">{{ fmt(telemetry.temp_raw, 1) }}</b> ℃<span class="sep">·</span>偏差 <b class="mono">{{ fmtDelta(telemetry.temp_raw, telemetry.temp_filtered) }}</b> ℃</div>
-      </article>
+      <section id="env-panel" aria-label="SHT31 温湿度实测">
+        <article class="card metric m-cyan" id="card-temp">
+          <div class="metric-top">
+            <span class="metric-label">当前温度（滤波）</span>
+            <span class="metric-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V4a2 2 0 0 0-4 0v10.76a4 4 0 1 0 4 0z"/></svg></span>
+          </div>
+          <div class="metric-value"><span class="num" id="temp-filtered">{{ fmt(telemetry.temp_filtered, 1) }}</span><span class="unit">℃</span></div>
+          <div class="metric-sub" title="temp_raw 原始值 / temp_filtered 滤波值（N=5 滑动平均）">raw <b class="mono" id="temp-raw">{{ fmt(telemetry.temp_raw, 1) }}</b> ℃<span class="sep">·</span>偏差 <b class="mono">{{ fmtDelta(telemetry.temp_raw, telemetry.temp_filtered) }}</b> ℃</div>
+        </article>
 
-      <article class="card metric m-blue" id="card-humidity">
-        <div class="metric-top">
-          <span class="metric-label">相对湿度</span>
-          <span class="metric-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8s6.4 7 6.4 11.6a6.4 6.4 0 0 1-12.8 0C5.6 9.8 12 2.8 12 2.8z"/></svg></span>
+        <article class="card metric m-blue" id="card-humidity">
+          <div class="metric-top">
+            <span class="metric-label">相对湿度</span>
+            <span class="metric-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8s6.4 7 6.4 11.6a6.4 6.4 0 0 1-12.8 0C5.6 9.8 12 2.8 12 2.8z"/></svg></span>
+          </div>
+          <div class="metric-value"><span class="num" id="humidity-value">{{ fmt(telemetry.humidity, 1) }}</span><span class="unit">%RH</span></div>
+          <div class="metric-sub" title="humidity 字段，采样周期 500ms，N=5 滑动平均滤波显示（阈值预留）">采样 500ms<span class="sep">·</span>N=5 滤波显示（阈值预留）</div>
+        </article>
+        <div class="env-status">
+          <b>SHT31 实测</b>
+          <span class="pill" :class="envStatus.cls">{{ envStatus.text }}</span>
+          <span>采样时间（UTC）{{ sampleTimeText }}</span>
         </div>
-        <div class="metric-value"><span class="num" id="humidity-value">{{ fmt(telemetry.humidity, 1) }}</span><span class="unit">%RH</span></div>
-        <div class="metric-sub" title="humidity 字段，采样周期 500ms，N=5 滑动平均滤波显示（阈值预留）">采样 500ms<span class="sep">·</span>N=5 滤波显示（阈值预留）</div>
-      </article>
+      </section>
 
       <article class="card metric m-purple" id="card-tilt">
         <div class="metric-top">
@@ -457,7 +526,7 @@
             <h2>温度滤波曲线<span class="en">temp_raw vs temp_filtered</span></h2>
             <p class="panel-sub">原始温度（橙色虚线）与 N=5 滑动平均滤波温度（青色实线）对比，突出滤波平滑效果 · 滚动窗口 {{ pointCount }}/{{ maxPoints }} 点</p>
           </div>
-          <span class="live-flag" :class="{ on: !isStale }">{{ isStale ? '等待数据' : '实时刷新' }}</span>
+          <span class="live-flag" :class="{ on: deviceOnline }">{{ !deviceOnline ? '等待数据' : '实时刷新' }}</span>
         </div>
         <div ref="mainChartEl" class="chart" id="chart-temp"></div>
         <div class="chart-empty" v-if="pointCount === 0">等待遥测数据（WS /ws/realtime）…</div>
@@ -470,11 +539,144 @@
             <h2>姿态与加速度<span class="en">tilt_angle / accel_g</span></h2>
             <p class="panel-sub">倾角（左轴，°）与合加速度（右轴，g）· 滚动窗口 {{ pointCount }}/{{ maxPoints }} 点</p>
           </div>
-          <span class="live-flag" :class="{ on: !isStale }">{{ isStale ? '等待数据' : '实时刷新' }}</span>
+          <span class="live-flag" :class="{ on: deviceOnline }">{{ !deviceOnline ? '等待数据' : '实时刷新' }}</span>
         </div>
         <div ref="secChartEl" class="chart" id="chart-pose"></div>
         <div class="chart-empty" v-if="pointCount === 0">等待遥测数据…</div>
         <div class="chart-fallback" v-if="chartError">{{ chartError }}</div>
+      </div>
+    </section>
+
+    <section class="panel demo-tools" v-if="demoMode" aria-label="本地演示场景">
+      <b>本地演示</b>
+      <button class="btn btn-slate" :disabled="!deviceOnline || controlBusy" @click="demoScenario('duplicate')">受理 → 重复 → 执行</button>
+      <button class="btn btn-slate" :disabled="!deviceOnline || controlBusy" @click="demoScenario('lateFailure')">受理 → 云端报错 → 执行</button>
+      <button class="btn btn-slate" :disabled="!deviceOnline || controlBusy" @click="demoScenario('lateTimeout')">受理 → 执行 → HTTP 超时</button>
+      <button class="btn btn-slate" :disabled="!deviceOnline || controlBusy" @click="demoScenario('noReplyTimeout')">无回执 → HTTP 超时</button>
+      <button class="btn btn-slate" :disabled="!deviceOnline || controlBusy" @click="demoScenario('unauthorized')">未授权（401）</button>
+      <button class="btn btn-slate" :disabled="!deviceOnline || controlBusy" @click="demoScenario('invalidRequest')">参数校验失败（400）</button>
+      <button class="btn btn-slate" :disabled="!deviceOnline || controlBusy" @click="demoScenario('unknownNext')">无当前曲 → 切至首曲</button>
+      <button class="btn btn-slate" :disabled="!deviceOnline || controlBusy" @click="demoScenario('failed')">模拟云端失败</button>
+      <button class="btn btn-amber" :disabled="controlBusy" @click="toggleDemoLink">{{ wsStatus === 'offline' ? '恢复连接' : '模拟断线' }}</button>
+      <span v-if="controlResult && controlResult.refused" class="failed" role="alert">{{ controlResult.text }}</span>
+      <span v-else-if="currentCommand" :class="tone(currentCommand)" role="status">{{ receiptText(currentCommand) }}</span>
+      <span v-if="transportNotice" class="waiting" role="status">{{ transportNotice }}</span>
+    </section>
+
+    <!-- 设备输出只认遥测，不以 HTTP 成功代替设备执行。 -->
+    <section class="console-grid" aria-label="设备控制台">
+      <article class="panel" id="peripheral-panel">
+        <div class="panel-head">
+          <h2>外设控制<span class="en">OUTPUT</span></h2>
+          <span class="pill" :class="deviceOnline ? 'pill-online' : 'pill-offline'">{{ deviceOnline ? '最新遥测' : '离线 · 上次状态' }}</span>
+        </div>
+        <p class="panel-sub mono">boot_id {{ telemetry.boot_id }} · state_version {{ telemetry.state_version }}</p>
+        <p class="failed" v-if="!deviceOnline" role="status">设备离线，禁止下发</p>
+        <div class="outputs">
+          <div class="bar" v-for="output in outputs" :key="output.key">
+            <div class="label">{{ output.name }} · 输出状态 <strong>{{ outputValue(output) }}</strong>
+              <small>{{ output.key }} · {{ output.note }}</small>
+            </div>
+            <button class="btn btn-cyan" :disabled="!deviceOnline || controlBusy" :aria-label="'开启' + output.name" @click="sendOutput(output, 1)">开启</button>
+            <button class="btn btn-slate" :disabled="!deviceOnline || controlBusy" :aria-label="'关闭' + output.name" @click="sendOutput(output, 0)">关闭</button>
+          </div>
+          <div class="bar">
+            <div class="label">蜂鸣器 · 输出状态 <strong>{{ buzzerText }}</strong><small>buzzer_on · 无声音反馈</small></div>
+            <button class="btn btn-amber" :disabled="!deviceOnline || controlBusy" @click="sendBeep">测试鸣叫</button>
+          </div>
+        </div>
+        <div class="lease">
+          <div>人工控制 · <strong>{{ leaseText }}</strong><p class="panel-sub">manual_active {{ telemetry.manual_active }} · 以设备回报为准</p></div>
+          <div class="field">
+            <label for="manual-ms">租期 (ms)</label>
+            <input id="manual-ms" type="number" min="0" max="600000" step="1" inputmode="numeric" placeholder="60000" v-model.number="manualTimeout" />
+          </div>
+        </div>
+        <p class="panel-sub">仅灯和风扇使用租期，留空或 0 默认 60 秒，最长 600 秒。报警可抢占。</p>
+        <p v-if="peripheralReceipt && sendError.panel !== 'output'" class="receipt" :class="tone(peripheralReceipt)" role="status">{{ receiptText(peripheralReceipt) }}</p>
+        <p v-if="sendError.panel === 'output'" class="failed" role="alert">{{ sendError.text }}</p>
+        <div id="oled-events" class="oled-note" aria-live="polite">
+          <b>OLED 联动</b><p class="panel-sub">设备端 OLED 动画由固件执行，以下仅提示命令回执。</p>
+          <p v-for="event in oledEvents" :key="event.key" class="event" :class="event.tone">{{ event.text }}</p>
+        </div>
+      </article>
+
+      <article class="panel" id="music-panel">
+        <div class="panel-head">
+          <h2>音乐点歌<span class="en">设备端播放</span></h2>
+          <button class="btn btn-slate" @click="loadTracks" :disabled="demoMode">刷新歌单</button>
+        </div>
+        <p class="failed" v-if="!deviceOnline" role="status">设备离线，禁止下发</p>
+        <div class="now-playing">
+          <strong>{{ musicLabels[telemetry.music_state] || '未知' }}</strong> · {{ currentTrack ? currentTrack.title : telemetry.music_track_id || '未选择曲目' }}
+          <p class="panel-sub mono">music_state {{ telemetry.music_state }} · music_track_id {{ telemetry.music_track_id || '—' }} · music_volume {{ telemetry.music_volume }}</p>
+          <p class="panel-sub">ADPCM 流 · <code>{{ streamPath }}</code></p>
+        </div>
+        <div class="bar music-controls">
+          <button class="btn btn-primary" @click="playTrack(currentTrack?.id || tracks[0]?.id)" :disabled="!deviceOnline || controlBusy || !tracks.length">{{ telemetry.music_state === 2 ? '继续' : '播放' }}</button>
+          <button class="btn btn-slate" @click="postControl({ cmd_music: 2 }, '暂停')" :disabled="!deviceOnline || controlBusy">暂停</button>
+          <button class="btn btn-cyan" @click="postControl({ cmd_music: 3 })" :disabled="!deviceOnline || controlBusy">切歌</button>
+          <button class="btn btn-slate" @click="postControl({ cmd_music: 0 }, '停止')" :disabled="!deviceOnline || controlBusy">停止</button>
+        </div>
+        <label class="bar">音量
+          <input class="volume-range" type="range" min="0" max="100" step="1" :value="volumeDraft ?? telemetry.music_volume"
+                 :disabled="!deviceOnline || controlBusy" @input="volumeDraft = Number($event.target.value)" @change="sendVolume" />
+          <strong class="mono">{{ volumeDraft ?? telemetry.music_volume }}%</strong>
+        </label>
+        <p v-if="musicReceipt && sendError.panel !== 'music'" class="receipt" :class="tone(musicReceipt)" role="status">{{ receiptText(musicReceipt) }}</p>
+        <p v-if="sendError.panel === 'music'" class="failed" role="alert">{{ sendError.text }}</p>
+        <div class="tracks">
+          <div class="bar" v-for="track in tracks" :key="track.id">
+            <div class="label" :class="{ selected: track === currentTrack }">{{ track.title || track.id }}
+              <small>{{ track.artist }} · {{ durationText(track.duration_ms) }} · {{ fmt(track.bitrate_bps / 1000, 1) }} kbps</small>
+            </div>
+            <button class="btn btn-cyan" :disabled="!deviceOnline || controlBusy" @click="playTrack(track.id)" :aria-label="'播放 ' + track.title">播放</button>
+          </div>
+          <p v-if="tracksError" role="alert" class="failed">{{ tracksError }}</p>
+          <p v-if="!tracks.length" class="panel-sub" role="status">无可用曲目</p>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel command-log" id="commands-panel">
+      <div class="panel-head">
+        <div><h2>命令回执<span class="en">最近 20 条</span></h2>
+          <p class="panel-sub">仅 SHT31 温湿度为实测值。灯、风扇、蜂鸣器只报告输出状态，不代表物理动作。</p>
+        </div>
+        <button class="btn btn-slate" @click="loadCommands" :disabled="demoMode">刷新回执</button>
+      </div>
+      <p v-if="commandsError" class="failed" role="alert">{{ commandsError }}</p>
+      <p v-if="duplicateNotice" class="waiting" role="status">{{ duplicateNotice }}</p>
+      <template v-if="currentCommand">
+        <p class="receipt" role="status">{{ currentCommand.desc }} · <code>{{ currentCommand.cmd_id }}</code></p>
+        <p v-if="!demoMode && transportNotice" class="waiting" role="status">{{ transportNotice }}</p>
+        <div class="command-steps">
+          <div :class="{ failed: currentCommand.status === 'failed' }"><small>01 · 云端接收</small>{{ cloudText(currentCommand) }} {{ currentCommand.request_id }}</div>
+          <div :class="tone(currentCommand)"><small>02 · 板端执行</small>{{ boardText(currentCommand) }}</div>
+          <div><small>03 · 物理反馈</small>{{ feedbackText(currentCommand) }}</div>
+        </div>
+      </template>
+      <div class="table-wrap">
+        <table class="log-table">
+          <thead><tr><th>时间</th><th>命令短码</th><th>类型</th><th>云端 / 板端执行</th><th>原因</th><th>来源</th><th>物理反馈</th></tr></thead>
+          <tbody>
+            <tr v-for="cmd in commands" :key="cmd.cmd_id">
+              <td data-label="时间" class="mono">{{ fmtDateTime(cmd.ts) }}</td>
+              <td data-label="命令短码" class="mono" :title="cmd.cmd_id">{{ cmd.cmd_id.slice(-8) }}</td>
+              <td data-label="类型">{{ cmd.desc }}</td>
+              <td data-label="云端 / 板端执行" :class="tone(cmd)">
+                <small v-if="cmd.status !== 'failed' && cmd.status !== 'pending'">{{ cloudText(cmd) }}</small>
+                {{ cmd.status === 'pending' ? cloudText(cmd) : statusLabels[cmd.status] }}
+                <small v-if="cmd !== currentCommand && httpNotice(cmd)">{{ httpNotice(cmd) }}</small>
+                <small v-if="cmd.duplicate">{{ statusLabels.duplicate }}</small>
+              </td>
+              <td data-label="原因">{{ reasonText(cmd.reason) }}</td>
+              <td data-label="来源">{{ sourceText(cmd) }}</td>
+              <td data-label="物理反馈">{{ feedbackText(cmd) }}</td>
+            </tr>
+            <tr v-if="!commands.length"><td class="empty" colspan="7">暂无命令</td></tr>
+          </tbody>
+        </table>
       </div>
     </section>
 
@@ -489,11 +691,12 @@
           <span class="hint">/api/control</span>
         </div>
 
+        <p class="failed" v-if="!deviceOnline" role="status">设备离线，禁止下发</p>
         <div class="btn-grid">
-          <button class="btn btn-cyan" id="btn-rearm" :disabled="controlBusy" @click="sendRearm">远程重新布防<span>cmd_lock_state = 0</span></button>
-          <button class="btn btn-amber" id="btn-unlock" :disabled="controlBusy" @click="sendUnlock">远程解锁<span>cmd_lock_state = 2</span></button>
-          <button class="btn btn-slate" id="btn-mute" :disabled="controlBusy" @click="sendMute">蜂鸣器消音<span>cmd_buzzer = 0</span></button>
-          <button class="btn btn-red" id="btn-beep" :disabled="controlBusy" @click="sendBeep">蜂鸣器测试<span>cmd_buzzer = 1</span></button>
+          <button class="btn btn-cyan" id="btn-rearm" :disabled="!deviceOnline || controlBusy" @click="sendRearm">远程重新布防<span>cmd_lock_state = 0</span></button>
+          <button class="btn btn-amber" id="btn-unlock" :disabled="!deviceOnline || controlBusy" @click="sendUnlock">远程解锁<span>cmd_lock_state = 2</span></button>
+          <button class="btn btn-slate" id="btn-mute" :disabled="!deviceOnline || controlBusy" @click="sendMute">蜂鸣器消音<span>cmd_buzzer = 0</span></button>
+          <button class="btn btn-red" id="btn-beep" :disabled="!deviceOnline || controlBusy" @click="sendBeep">蜂鸣器测试<span>cmd_buzzer = 1</span></button>
         </div>
 
         <div class="threshold-form">
@@ -509,13 +712,13 @@
             <label for="input-tilt-max">倾角上限 <b>tilt_max</b> (°)</label>
             <input id="input-tilt-max" type="number" step="0.5" min="5" max="90" inputmode="decimal" v-model.number="form.tilt_max" />
           </div>
-          <button class="btn btn-primary" id="btn-thresholds" :disabled="controlBusy" @click="sendThresholds">
+          <button class="btn btn-primary" id="btn-thresholds" :disabled="!deviceOnline || controlBusy" @click="sendThresholds">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
             下发阈值
           </button>
         </div>
 
-        <div class="feedback" :class="controlResult.ok ? 'ok' : 'err'" v-if="controlResult" id="control-feedback" role="status">
+        <div class="feedback" :class="controlResult.waiting ? 'waiting' : controlResult.ok ? 'ok' : 'err'" v-if="controlResult" id="control-feedback" role="status">
           <span class="t">{{ fmtClock(controlResult.ts) }}</span>{{ controlResult.text }}
         </div>
       </div>
@@ -547,17 +750,31 @@
       </div>
     </section>
 
+    <details id="settings" class="panel settings">
+      <summary>设置 · 控制台访问令牌</summary>
+      <form @submit.prevent="saveToken">
+        <div class="field">
+          <label for="console-token">CONSOLE_TOKEN</label>
+          <input id="console-token" type="password" autocomplete="off" v-model.trim="tokenDraft" placeholder="留空并保存可清除令牌" />
+        </div>
+        <button class="btn btn-cyan" type="submit">保存设置</button>
+      </form>
+      <p class="panel-sub" role="status">仅保留在本标签页会话中。{{ tokenNote }}</p>
+    </details>
+
     <!-- ================= 连接说明 ================= -->
     <footer class="conn-note" id="conn-note">
+      <span>服务探测：<b>{{ healthText }}</b></span>
+      <span class="sep">·</span>
       <span>实时通道 <code>{{ wsUrlText }}</code></span>
       <span class="sep">·</span>
       <span>WS 状态：<b>{{ wsDesc }}</b></span>
       <span class="sep">·</span>
       <span>数据源：<b>{{ demoMode ? '本地仿真（?demo=1，纯离线）' : '真实后端（/ws/realtime + /api/*）' }}</b></span>
       <span class="sep">·</span>
-      <span>设备在线判定：WS 已连接且最近 <b>8s</b> 内有遥测，否则视为离线</span>
+      <span>设备在线判定：服务探测正常、WS 已连接且最近 <b>5 s</b> 内有有效温湿度样本</span>
       <span class="sep">·</span>
-      <span>断线后指数退避自动重连（1s → 2s → 4s → 8s → 15s 封顶），重连成功后以首帧 <code>snapshot</code> 恢复遥测与日志；未知 <code>type</code> 帧自动忽略</span>
+      <span>断线后指数退避自动重连（1 s 起，15 s 封顶），重连成功后以首帧 <code>snapshot</code> 恢复遥测与日志；未知 <code>type</code> 帧自动忽略</span>
     </footer>
   </div>
 
@@ -602,7 +819,8 @@
       onMounted = Vue.onMounted, onBeforeUnmount = Vue.onBeforeUnmount, nextTick = Vue.nextTick;
 
   var MAX_POINTS = 90;          // 滚动窗口：最近 90 点（500ms/点 ≈ 45s）
-  var STALE_MS = 8000;          // 超过 8s 无新遥测视为离线
+  var STALE_MS = 5000;          // 只以有效测量的采样时间判定过期
+  var CONTROL_TIMEOUT_MS = 22000; // 云端两个接入点各可耗时 10 秒，另留传输余量
   var MAX_ALARMS = 200;         // 日志表最多保留 200 条
   var RECONNECT_BASE = 1000;    // 指数退避起始 1s
   var RECONNECT_MAX = 15000;    // 封顶 15s
@@ -639,7 +857,7 @@
       // ============ 响应式状态 ============
       var wsStatus = ref('connecting');       // connecting | online | offline | reconnecting | demo
       var now = ref(Date.now());
-      var lastDataAt = ref(0);
+      var lastSampleTs = ref(0);
       var demoMode = ref(false);
       var chartError = ref('');
       var reconnectAttempt = ref(0);
@@ -649,10 +867,31 @@
       var controlBusy = ref(false);
       var controlResult = ref(null);
 
-      var telemetry = reactive({
-        id: null, ts: null, temp_raw: null, temp_filtered: null, humidity: null,
-        tilt_angle: null, accel_g: null, lock_state: null, alarm_type: null, buzzer_on: null
-      });
+      // 新固件扩展。旧设备缺失的数值为 0，字符串为空。
+      var telemetry = reactive(normalizeTelemetry({}));
+      var outputSeen = reactive({ led_state: false, fan_state: false });
+      var outputs = [
+        { name: '暖白灯', key: 'led_state', action: 'cmd_led', note: '无亮度反馈' },
+        { name: '风扇', key: 'fan_state', action: 'cmd_fan', note: '无档位、无转速反馈，仅开关输出' }
+      ];
+      var musicLabels = ['已停止', '播放中', '已暂停', '预缓冲中'];
+      var statusLabels = {
+        pending: '已下发(等待执行)', accepted: '已受理(待执行)', applied: '已执行',
+        rejected: '已拒绝', expired: '已过期', timeout: '已超时回默认',
+        duplicate: '重复请求（已忽略）', failed: '云端下发失败'
+      };
+      var reasons = ['无', '不支持', '参数非法', '状态版本过期', '已过期', '被报警抢占', '忙', '无此曲目', '音频流不可用'];
+      var tokenKey = 'nlef407_console_token', token = '';
+      try { token = sessionStorage.getItem(tokenKey) || ''; } catch (_) { /* 本地文件模式可能禁用存储 */ }
+      var tokenDraft = ref(token), tokenNote = ref(''), healthText = ref('探测中…');
+      var tracks = ref([]), tracksError = ref(''), volumeDraft = ref(null);
+      var commands = ref([]), commandsError = ref(''), currentId = ref('');
+      var currentReceipt = ref(null);
+      var sendError = ref({ panel: '', text: '' }), oledEvents = ref([]);
+      var manualTimeout = ref(60000), leaseUntil = ref(0);
+      var healthOK = ref(false), healthTimer = null, healthBusy = false, duplicateNotice = ref('');
+      var inFlight = new Map(), polls = new Map(), demoReplyTimer = null;
+      var disposed = false;
       var alarms = ref([]);
       var thresholds = reactive({ temp_min: 2.0, temp_max: 30.0, tilt_max: 35.0 });
       var form = reactive({ temp_min: 2.0, temp_max: 30.0, tilt_max: 35.0 });
@@ -669,17 +908,21 @@
 
       // ============ 计算属性 ============
       var isStale = computed(function () {
-        return !lastDataAt.value || (now.value - lastDataAt.value > STALE_MS);
+        return !lastSampleTs.value || (now.value - lastSampleTs.value > STALE_MS);
       });
       var deviceOnline = computed(function () {
-        if (demoMode.value) return true;
-        return wsStatus.value === 'online' && !isStale.value;
+        var connected = demoMode.value ? wsStatus.value === 'demo' : wsStatus.value === 'online' && healthOK.value;
+        return connected && !isStale.value;
+      });
+      var sampleTimeText = computed(function () {
+        return lastSampleTs.value ? new Date(lastSampleTs.value).toISOString() : '—';
       });
       var onlinePill = computed(function () {
-        if (demoMode.value) return { text: '演示模式 · 本地仿真数据', cls: 'pill-demo' };
-        if (wsStatus.value === 'online') {
-          if (deviceOnline.value) return { text: '设备在线', cls: 'pill-online' };
-          return { text: '设备离线 · 超过 8s 无数据', cls: 'pill-offline' };
+        if (deviceOnline.value) return demoMode.value ? { text: '演示模式 · 本地仿真数据', cls: 'pill-demo' } : { text: '设备在线', cls: 'pill-online' };
+        if (demoMode.value && wsStatus.value === 'offline') return { text: '演示模式 · 设备离线', cls: 'pill-offline' };
+        if (wsStatus.value === 'online' || demoMode.value) {
+          var reason = !demoMode.value && !healthOK.value ? '服务探测未通过' : '5 s 内无有效样本';
+          return { text: '设备离线 · ' + reason, cls: 'pill-offline' };
         }
         if (wsStatus.value === 'connecting') return { text: '连接中…', cls: 'pill-wait' };
         var sec = Math.max(0, Math.ceil((nextReconnectAt.value - now.value) / 1000));
@@ -694,11 +937,11 @@
         return '已断开';
       });
       var lastDataText = computed(function () {
-        return lastDataAt.value ? fmtClock(lastDataAt.value) : '--';
+        return lastSampleTs.value ? fmtClock(lastSampleTs.value) : '--';
       });
       var dataAgeText = computed(function () {
-        if (!lastDataAt.value) return '暂无数据';
-        var age = Math.max(0, now.value - lastDataAt.value);
+        if (!lastSampleTs.value) return '暂无数据';
+        var age = Math.max(0, now.value - lastSampleTs.value);
         if (age < 1000) return '刚刚';
         return Math.floor(age / 1000) + ' 秒前';
       });
@@ -771,6 +1014,200 @@
       function rowClass(a) { return a && a.kind === 'alarm' ? 'row-alarm' : ''; }
       function dismissPopup() { popupVisible.value = false; }
 
+      // ============ 设备读数与命令回执 ============
+      var envStatus = computed(function () {
+        return deviceOnline.value ? { text: '在线', cls: 'pill-online' } : { text: '离线/过期', cls: 'pill-offline' };
+      });
+      var leaseText = computed(function () {
+        if (!telemetry.manual_active) return '未生效';
+        if (!leaseUntil.value) return '已生效 · 剩余时间未知';
+        var left = Math.ceil((leaseUntil.value - now.value) / 1000);
+        return left > 0 ? '预计剩余 ' + left + ' 秒' : '等待设备确认到期';
+      });
+      var currentTrack = computed(() => tracks.value.find(t => t.id === telemetry.music_track_id));
+      var streamPath = computed(() => '/api/music/stream/' + (telemetry.music_track_id || '{track_id}'));
+      // HTTP 等待期间其他客户端可能刷满 20 条历史，单独保留本次回执。
+      function commandById(id) {
+        return currentReceipt.value?.cmd_id === id ? currentReceipt.value : commands.value.find(c => c.cmd_id === id);
+      }
+      var currentCommand = computed(() => currentReceipt.value || (controlResult.value?.refused ? null : commands.value[0]));
+      function httpNotice(c) {
+        if (c?.httpRefusal) return c.httpRefusal;
+        return c?.transportError && c.status !== 'pending' ? 'HTTP 传输异常：' + c.transportError : '';
+      }
+      var transportNotice = computed(() => httpNotice(currentCommand.value));
+      var musicReceipt = computed(() => commands.value.find(c => panelOf(c.payload) === 'music'));
+      var peripheralReceipt = computed(() => commands.value.find(c => panelOf(c.payload) === 'output'));
+      function outputValue(output) {
+        if (!outputSeen[output.key] && !lastSampleTs.value) return '—';
+        return telemetry[output.key] === 1 ? '开' : '关';
+      }
+      function durationText(ms) {
+        var s = Math.floor(ms / 1000);
+        return Number.isFinite(s) ? Math.floor(s / 60) + ':' + pad2(s % 60) : '时长未知';
+      }
+      function panelOf(p) {
+        if (p.cmd_music != null || p.cmd_volume != null) return 'music';
+        if (p.cmd_led != null || p.cmd_fan != null || p.cmd_buzzer != null) return 'output';
+        return 'control';
+      }
+      function describe(p) {
+        if (p.cmd_led != null) return p.cmd_led ? '开启暖白灯' : '关闭暖白灯';
+        if (p.cmd_fan != null) return p.cmd_fan ? '开启风扇' : '关闭风扇';
+        if (p.cmd_music != null) return ['停止', '播放', '暂停', '切歌'][p.cmd_music] + (p.cmd_track_id ? ' · ' + p.cmd_track_id : '');
+        if (p.cmd_volume != null) return '音量 ' + p.cmd_volume + '%';
+        if (p.cmd_buzzer != null) return p.cmd_buzzer ? '蜂鸣器测试' : '蜂鸣器消音';
+        if (p.cmd_lock_state != null) return p.cmd_lock_state ? '远程解锁' : '重新布防';
+        return p.temp_min != null || p.temp_max != null || p.tilt_max != null ? '阈值下发' : '设备命令';
+      }
+      function feedbackText(cmd) {
+        if (cmd.status === 'failed') return '设备未收到命令，无本次反馈';
+        var p = cmd.payload;
+        var label = deviceOnline.value ? '最新输出状态：' : '上次输出状态：';
+        var lease = ' · 当前租约：' + leaseText.value;
+        if (p.cmd_fan != null) return '风扇' + label + outputValue(outputs[1]) + ' · 无转速反馈，仅开关输出' + lease;
+        if (p.cmd_led != null) return '暖白灯' + label + outputValue(outputs[0]) + ' · 无亮度反馈' + lease;
+        if (p.cmd_buzzer != null) return '蜂鸣器' + label + buzzerText.value + ' · 无声音反馈';
+        return panelOf(p) === 'music' ? '播放器状态 · 无声音反馈' : '无物理反馈';
+      }
+      function reasonText(reason) { return reason == null ? '—' : reasons[reason] || '未知原因 (' + reason + ')'; }
+      function sourceText(c) {
+        if (c.status === 'failed') return '云端';
+        return c.status === 'pending' ? 'pending' : '设备回执';
+      }
+      function cloudText(c) {
+        if (c.status === 'failed') return statusLabels.failed;
+        if (c.status === 'pending' && c.transportError) return c.transportError + '，结果未知';
+        if (c.cloudFailed && c.status === 'pending') return '本次云端下发失败，原命令仍等待设备回执';
+        if (c.cloudFailed) return '历史：云端下发失败，以设备回执为准';
+        return c.status === 'pending' ? statusLabels.pending : '已下发';
+      }
+      function waiting(c) { return c.status === 'pending' || c.status === 'accepted'; }
+      function unresolved(c) { return waiting(c) || c.status === 'failed'; }
+      function tone(c) { return waiting(c) ? 'waiting' : c.status === 'applied' ? 'applied' : 'failed'; }
+      function boardText(c) {
+        if (c.status === 'failed') return '设备未收到命令';
+        var text = c.status === 'pending' ? '等待设备回执' : statusLabels[c.status];
+        if (c.duplicate) text += ' · ' + statusLabels.duplicate;
+        return text + (c.reason ? ' · ' + reasonText(c.reason) : '');
+      }
+      function receiptText(c) {
+        if (c.status === 'failed') return c.desc + ' · 云端下发失败，设备未收到命令';
+        var text = c.status === 'pending' ? cloudText(c) : boardText(c);
+        if (c.status === 'pending' && c.duplicate) text += ' · ' + statusLabels.duplicate;
+        return c.desc + ' · ' + text;
+      }
+      function resultStatus(result) {
+        switch (intOrNull(result)) {
+          case 0: return 'accepted';
+          case 1: return 'applied';
+          case 2: return 'rejected';
+          case 3: return 'expired';
+          case 4: return 'timeout';
+          case 5: return 'duplicate';
+          default: return '';
+        }
+      }
+      function showOled(c) {
+        var p = c.payload, action = '';
+        if (c.status === 'applied') {
+          if (p.cmd_led != null) action = '拉灯绳';
+          else if (p.cmd_fan != null) action = '跑去按按钮';
+          else if (p.cmd_music === 1 || p.cmd_music === 3) action = '随音乐摇摆';
+          else if (p.cmd_buzzer === 1) action = '叮一下';
+        } else if (['rejected', 'expired', 'timeout'].includes(c.status)) action = boardText(c);
+        if (!action) return;
+        oledEvents.value = oledEvents.value.filter(e => !e.key.startsWith(c.cmd_id + ':'));
+        oledEvents.value.unshift({ key: c.cmd_id + ':' + c.status, text: c.desc + ' · ' + action, tone: tone(c), until: Date.now() + 3400 });
+        if (oledEvents.value.length > 5) oledEvents.value.length = 5;
+      }
+      function stamp(ts) {
+        return typeof ts === 'number' ? (ts < 1e12 ? ts * 1000 : ts) : Date.parse(ts);
+      }
+      function updateControlResult(cmd) {
+        if (cmd.cmd_id !== currentId.value) return;
+        currentReceipt.value = cmd;
+        controlResult.value = { ok: cmd.status === 'applied', waiting: waiting(cmd), ts: cmd.ts, text: receiptText(cmd) };
+      }
+      // failed 只描述云端投递，不是板端终态。重复投递在进入状态机前单独处理。
+      function canAdvance(previous, next) {
+        if (next === previous || next === 'pending') return false;
+        // 未收到设备回执时，首条回执可能就是租约到期（applied 丢失）。
+        if (previous === 'pending' || previous === 'failed') return true;
+        if (next === 'timeout') return previous === 'applied';
+        return previous === 'accepted' && ['applied', 'rejected', 'expired'].includes(next);
+      }
+      // HTTP 可能晚于 WS 到达。按 ID 单调推进，历史快照不重放动画或重复执行。
+      function mergeCommand(row, live) {
+        if (!row || typeof row.cmd_id !== 'string' || !row.cmd_id) return;
+        var id = row.cmd_id, old = commandById(id);
+        var local = inFlight.get(id);
+        var status = row.status || resultStatus(row.result);
+        // 重复投递不是原命令的执行结果。保留在途请求、轮询和首次执行状态。
+        if (status === 'duplicate' || resultStatus(row.result) === 'duplicate') {
+          if (old && waiting(old)) {
+            old.duplicate = true;
+            updateControlResult(old);
+          } else if (!old && live) {
+            duplicateNotice.value = id + ' · ' + statusLabels.duplicate;
+          }
+          return;
+        }
+        if (duplicateNotice.value.startsWith(id + ' · ')) duplicateNotice.value = '';
+        if (!Object.prototype.hasOwnProperty.call(statusLabels, status)) return;
+        var payload = local?.payload || old?.payload || row.payload || {};
+        if (row.payload && !local && !Object.keys(payload).length) payload = row.payload;
+        if (old) {
+          if (row.request_id) old.request_id = row.request_id;
+          old.payload = payload;
+          old.desc = local?.desc || (old.desc === '设备命令' ? describe(payload) : old.desc);
+          if (status === 'failed' || row.cloudFailed) old.cloudFailed = true;
+          if (!canAdvance(old.status, status)) return;
+        }
+        var cmd = { cmd_id: id, request_id: row.request_id || old?.request_id || '', payload: payload,
+          desc: local?.desc || describe(payload), status: status,
+          transportError: old?.transportError || row.transportError || '',
+          httpRefusal: old?.httpRefusal || '',
+          cloudFailed: status === 'failed' || !!row.cloudFailed || !!old?.cloudFailed,
+          reason: status === 'failed' ? null : intOrNull(row.reason) || 0,
+          ts: stamp(row.updated_ts ?? row.ts ?? row.created_ts) || Date.now() };
+        commands.value = [cmd].concat(commands.value.filter(c => c.cmd_id !== id)).sort((a, b) => b.ts - a.ts).slice(0, 20);
+        if (!unresolved(cmd)) {
+          polls.delete(id); inFlight.delete(id);
+          if (id === currentId.value) commandsError.value = '';
+        }
+        if (!live && !old && !local) return;
+        // 其他客户端的 WS 回执不带动作字段。仅补查一次原命令，不能从当前输出猜测动作。
+        if (live && !demoMode.value && status === 'applied' && !Object.keys(payload).length && /^[A-Za-z0-9_-]{1,32}$/.test(id)) {
+          loadCommandAction(id);
+        }
+        if (status === 'applied' && (payload.cmd_led != null || payload.cmd_fan != null)) {
+          leaseUntil.value = cmd.ts + (payload.manual_timeout_ms || 60000);
+        }
+        if (status === 'applied' && local?.onSuccess) local.onSuccess();
+        updateControlResult(cmd);
+        if (live) showOled(cmd);
+      }
+      async function loadCommandAction(id) {
+        try {
+          var row = await apiFetch('/api/commands/' + encodeURIComponent(id));
+          var c = commands.value.find(item => item.cmd_id === id);
+          if (!c || c.status !== 'applied' || !row.payload || disposed) return;
+          c.payload = row.payload;
+          c.desc = describe(row.payload);
+          showOled(c);
+        } catch (_) { /* 旧服务端可能仅提供回执帧 */ }
+      }
+      function mergeHistory(rows) {
+        if (Array.isArray(rows)) rows.slice().reverse().forEach(c => mergeCommand(c, false));
+      }
+      function applyMusic(m) {
+        if (!m || typeof m !== 'object') return;
+        telemetry.music_state = intOrNull(m.state) || 0;
+        telemetry.music_track_id = String(m.track_id || '');
+        telemetry.music_volume = intOrNull(m.volume) || 0;
+      }
+
       // ============ 遥测 / 报警帧处理 ============
       function normalizeTelemetry(row) {
         return {
@@ -783,7 +1220,18 @@
           accel_g: num(row.accel_g),
           lock_state: intOrNull(row.lock_state),
           alarm_type: intOrNull(row.alarm_type),
-          buzzer_on: intOrNull(row.buzzer_on)
+          buzzer_on: intOrNull(row.buzzer_on),
+          boot_id: intOrNull(row.boot_id) || 0,
+          state_version: intOrNull(row.state_version) || 0,
+          led_state: intOrNull(row.led_state) || 0,
+          fan_state: intOrNull(row.fan_state) || 0,
+          manual_active: intOrNull(row.manual_active) || 0,
+          music_state: intOrNull(row.music_state) || 0,
+          music_track_id: String(row.music_track_id || ''),
+          music_volume: intOrNull(row.music_volume) || 0,
+          cmd_id: String(row.cmd_id || ''),
+          cmd_result: intOrNull(row.cmd_result) || 0,
+          cmd_reason: intOrNull(row.cmd_reason) || 0
         };
       }
       function normalizeAlarm(row) {
@@ -819,9 +1267,17 @@
         if (history.length > MAX_POINTS) history.splice(0, history.length - MAX_POINTS);
         pointCount.value = history.length;
       }
-      function pushPoint(ts, t) {
-        var tsMs = Date.parse(ts);
-        if (!Number.isFinite(tsMs)) tsMs = Date.now();
+      // 与后端 ENV_KEYS 一致。状态快照可能携带旧温湿度，但 state_ts 只标记状态上报。
+      var sampleKeys = ['temp_raw', 'temp_filtered', 'humidity'];
+      var readingKeys = ['id', 'ts', ...sampleKeys, 'tilt_angle', 'accel_g'];
+      function hasSample(row) {
+        return typeof row === 'object' && row !== null && !('state_ts' in row) && sampleKeys.some(k => num(row[k]) !== null);
+      }
+      function copyReadings(row) {
+        readingKeys.forEach(k => { telemetry[k] = row[k]; });
+      }
+      function pushPoint(tsMs, t) {
+        if (history.length && history[history.length - 1].tsMs >= tsMs) return;
         history.push({
           tsMs: tsMs, raw: t.temp_raw, filtered: t.temp_filtered,
           tilt: t.tilt_angle, accel: t.accel_g, humidity: t.humidity
@@ -831,19 +1287,45 @@
       }
 
       // 统一入口：WS telemetry / snapshot.telemetry / 演示仿真都走这里
-      function applyTelemetry(row) {
+      function applyTelemetry(row, live = true) {
         if (!row || typeof row !== 'object') return;
         var t = normalizeTelemetry(row);
-        Object.assign(telemetry, t);
-        lastDataAt.value = Date.now();
-        pushPoint(t.ts, t);
-        var alarmNow = t.lock_state === 1 || (t.alarm_type !== null && t.alarm_type > 0);
+        var ts = stamp(row.ts);
+        if (hasSample(row) && Number.isFinite(ts) && ts > lastSampleTs.value) {
+          lastSampleTs.value = ts;
+          copyReadings(t);
+          pushPoint(ts, t);
+        }
+        // 状态增量不得用缺省值冲掉其他输出或沿用旧读数刷新采样时间。
+        var rebooted = row.boot_id != null && t.boot_id !== telemetry.boot_id;
+        if (rebooted) {
+          leaseUntil.value = 0;
+          telemetry.state_version = 0;
+          telemetry.manual_active = 0;
+        } else if (row.state_version != null && t.state_version < telemetry.state_version) return;
+        var wasManual = telemetry.manual_active;
+        outputs.forEach(function (output) {
+          if (row[output.key] != null) outputSeen[output.key] = true;
+        });
+        var changedCmd = t.cmd_id !== telemetry.cmd_id || t.cmd_result !== telemetry.cmd_result || t.cmd_reason !== telemetry.cmd_reason;
+        Object.keys(t).forEach(function (key) {
+          if (!readingKeys.includes(key) && row[key] != null) telemetry[key] = t[key];
+        });
+        if (!telemetry.manual_active) leaseUntil.value = 0;
+        else if (!rebooted && !wasManual && !leaseUntil.value) {
+          var applied = commands.value.find(c => c.status === 'applied' && (c.payload.cmd_led != null || c.payload.cmd_fan != null));
+          if (applied) leaseUntil.value = applied.ts + (applied.payload.manual_timeout_ms || 60000);
+        }
+        if (t.cmd_id && row.cmd_result != null && changedCmd) {
+          mergeCommand({ cmd_id: t.cmd_id, result: t.cmd_result, reason: t.cmd_reason, ts: row.state_ts || row.ts }, live);
+        }
+        var alarmNow = isAlarm.value;
         if (alarmNow && !prevAlarm) popupVisible.value = true;   // 进入报警状态时弹出报警弹窗
         if (!alarmNow) popupVisible.value = false;               // 报警解除后自动收起
         prevAlarm = alarmNow;
       }
 
-      // WS 帧分发：严格按契约 {type, data}，未知 type 直接忽略
+      // 原帧使用 data；command / music 增量使用顶层 cmd / music。
       function handleFrame(raw) {
         var msg;
         try { msg = JSON.parse(raw); } catch (e) { return; }
@@ -853,19 +1335,114 @@
           if (data && typeof data === 'object') applyTelemetry(data);
         } else if (msg.type === 'alarm') {
           if (data && typeof data === 'object') upsertAlarm(data);
+        } else if (msg.type === 'command') {
+          mergeCommand(msg.cmd || data, true);
+        } else if (msg.type === 'music') {
+          applyMusic(msg.music || data);
         } else if (msg.type === 'snapshot') {
-          if (data && typeof data === 'object') {
-            if (Array.isArray(data.alarms)) alarms.value = sortAlarms(data.alarms.map(normalizeAlarm));
-            if (data.telemetry && typeof data.telemetry === 'object') applyTelemetry(data.telemetry);
-          }
+          data = data || msg;
+          if (Array.isArray(data.alarms)) alarms.value = sortAlarms(data.alarms.map(normalizeAlarm));
+          mergeHistory(data.commands || msg.commands);
+          if (data.telemetry) applyTelemetry(data.telemetry, false);
+          applyMusic(data.music || msg.music);
         }
         // 其它未知 type：忽略
       }
 
       // ============ HTTP 初始化 ============
+      // 只有控制接口在登记命令前明确返回的拒绝，才能断定不应等待设备。
+      class ControlRefusal extends Error {}
+      function checkControlRefusal(status, data) {
+        var label = { 400: '参数校验失败', 401: '未授权', 403: '仅允许本机访问', 429: '请求过于频繁' }[status];
+        var reason = data?.error || data?.detail || (data?.request_id && 'request_id: ' + data.request_id);
+        if (!label || !reason) return;
+        var text = typeof reason === 'string' ? reason : JSON.stringify(reason);
+        throw new ControlRefusal('HTTP ' + label + '（' + status + '） · ' + text);
+      }
+      async function apiFetch(path, options = {}, timeout = 8000) {
+        if (demoMode.value) throw new Error('演示模式不访问网络');
+        var controller = new AbortController();
+        var timer = setTimeout(() => controller.abort(), timeout);
+        try {
+          var headers = new Headers(options.headers);
+          headers.set('Accept', 'application/json');
+          if (token) headers.set('X-Console-Token', token);
+          var res = await fetch(path, { ...options, headers, signal: controller.signal, redirect: 'error' });
+          var messages = { 401: '需要访问令牌', 429: '请求过于频繁', 503: '音乐服务不可用' };
+          if (path !== '/api/control' && messages[res.status]) throw new Error(messages[res.status]);
+          var data = await res.json().catch(function (e) { if (controller.signal.aborted) throw e; return null; });
+          if (path === '/api/control') {
+            checkControlRefusal(res.status, data);
+            if (data?.status === 'failed') return data;
+          }
+          if (!res.ok || !data) {
+            var reason = data?.error || data?.detail || 'HTTP ' + res.status;
+            throw new Error(typeof reason === 'string' ? reason : JSON.stringify(reason));
+          }
+          return data;
+        } catch (e) {
+          if (controller.signal.aborted) throw new Error('请求超时');
+          throw e;
+        } finally { clearTimeout(timer); }
+      }
+      function saveToken() {
+        token = tokenDraft.value;
+        try {
+          if (token) sessionStorage.setItem(tokenKey, token);
+          else sessionStorage.removeItem(tokenKey);
+          tokenNote.value = token ? '已保存。' : '已清除。';
+        } catch (_) { tokenNote.value = '浏览器已禁用会话存储，令牌仅本页有效。'; }
+        if (!demoMode.value) { loadHealth(); loadTracks(); loadCommands(); }
+      }
+      async function loadHealth() {
+        if (demoMode.value || healthBusy || disposed) return;
+        healthBusy = true;
+        try {
+          var h = await apiFetch('/api/health');
+          healthOK.value = h.ok === true;
+          healthText.value = (healthOK.value ? '正常' : '异常') + (h.simulator ? ' · 模拟器' : h.amqp_connected ? ' · AMQP 已连接' : ' · AMQP 未连接');
+        } catch (e) {
+          healthOK.value = false;
+          healthText.value = '探测失败 · ' + e.message;
+        } finally { healthBusy = false; }
+      }
+      async function loadTracks() {
+        if (demoMode.value) return;
+        tracksError.value = '';
+        try {
+          var j = await apiFetch('/api/music/tracks');
+          tracks.value = Array.isArray(j.tracks) ? j.tracks.filter(t => validTrackId(t?.id)) : [];
+        } catch (e) { tracksError.value = '歌单加载失败 · ' + e.message; }
+      }
+      async function loadCommands() {
+        if (demoMode.value) return;
+        commandsError.value = '';
+        try {
+          var j = await apiFetch('/api/commands?limit=20');
+          mergeHistory(j.commands || j.items);
+        } catch (e) { commandsError.value = '回执加载失败 · ' + e.message; }
+      }
+      // 即使下发时 WS 正常，也保留 15 秒内断线退回查询的机会；绝不重发控制。
+      function pollCommands() {
+        polls.forEach(async function (entry, id) {
+          var remaining = entry.end - Date.now();
+          if (remaining <= 0) {
+            polls.delete(id); inFlight.delete(id);
+            if (!demoMode.value && id === currentId.value && wsStatus.value !== 'online') commandsError.value = '15 秒内未收到执行回执，可手动刷新。';
+            return;
+          }
+          if (demoMode.value || entry.busy || wsStatus.value === 'online' || entry.next > Date.now()) return;
+          entry.next = Date.now() + 1000;
+          entry.busy = true;
+          try {
+            var j = await apiFetch('/api/commands/' + encodeURIComponent(id), {}, Math.min(8000, remaining));
+            if (!disposed) mergeCommand(j.cmd || j.command || j, true);
+          } catch (e) { commandsError.value = '回执查询失败 · ' + e.message; }
+          finally { entry.busy = false; }
+        });
+      }
       function loadAlarms() {
-        fetch('api/alarms?limit=100', { headers: { Accept: 'application/json' } })
-          .then(function (r) { return r.ok ? r.json() : null; })
+        apiFetch('/api/alarms?limit=100')
           .then(function (j) {
             if (!j || !Array.isArray(j.items)) return;
             var cur = alarms.value.slice();
@@ -880,13 +1457,12 @@
           .catch(function () { /* 静态托管或后端未就绪：忽略 */ });
       }
       function loadHistory() {
-        fetch('api/history?limit=' + MAX_POINTS, { headers: { Accept: 'application/json' } })
-          .then(function (r) { return r.ok ? r.json() : null; })
+        apiFetch('/api/history?limit=' + MAX_POINTS)
           .then(function (j) {
             if (!j || !Array.isArray(j.items) || !j.items.length) return;
             var map = {};
             j.items.forEach(function (row) {
-              if (!row || !row.ts) return;
+              if (!row || !row.ts || !hasSample(row)) return;
               var tsMs = Date.parse(row.ts);
               if (!Number.isFinite(tsMs)) return;
               map[tsMs] = {
@@ -901,8 +1477,9 @@
             trimHistory();
             updateCharts();
             if (telemetry.ts === null) {
-              // 仅用于首屏填充卡片，不更新 lastDataAt（在线判定只认真实 WS 遥测）
-              Object.assign(telemetry, normalizeTelemetry(j.items[j.items.length - 1]));
+              // 仅用于首屏填充卡片，不更新 lastSampleTs（在线判定只认真实 WS 遥测）
+              var latest = j.items[j.items.length - 1];
+              if (latest && hasSample(latest)) copyReadings(normalizeTelemetry(latest));
             }
           })
           .catch(function () { /* 忽略 */ });
@@ -945,6 +1522,7 @@
         sock.onopen = function () {
           if (ws !== sock) return;
           wsStatus.value = 'online';
+          if (!healthOK.value) loadHealth();
           reconnectAttempt.value = 0;
           nextReconnectAt.value = 0;
         };
@@ -956,6 +1534,7 @@
           if (ws !== sock) return;
           ws = null;
           wsStatus.value = 'offline';
+          healthOK.value = false;
           scheduleReconnect();
         };
         sock.onerror = function () { /* 浏览器随后会触发 onclose，由 onclose 统一调度重连 */ };
@@ -1100,48 +1679,121 @@
       }
 
       // ============ 控制下发 ============
-      function postControl(payload, desc, onSuccess) {
-        if (controlBusy.value) return;
-        controlBusy.value = true;
-        controlResult.value = null;
-        var body;
-        try { body = JSON.stringify(payload); }
-        catch (e) { controlBusy.value = false; controlResult.value = { ok: false, ts: Date.now(), text: '下发失败：请求序列化异常' }; return; }
-
-        function done(ok, text) {
-          controlResult.value = { ok: ok, ts: Date.now(), text: text };
-          if (ok && typeof onSuccess === 'function') onSuccess();
-          controlBusy.value = false;
-        }
-
-        // 演示模式：不发起网络请求，本地模拟指令效果，仅用于离线评审
-        if (demoMode.value) {
-          setTimeout(function () {
-            var res = applyDemoControl(payload);
-            var detail = res && res.sent ? ' · ' + Object.keys(res.sent).map(function (k) { return k + '=' + res.sent[k]; }).join(', ') : '';
-            done(true, '演示模式（模拟下发成功）：' + desc + detail);
-          }, 160);
+      function makeCmdId() {
+        var id = window.crypto?.randomUUID?.() || (Date.now().toString() + Math.random().toString(36).slice(2));
+        return id.replace(/-/g, '').slice(0, 32);
+      }
+      function sendOutput(output, value) {
+        var ms = manualTimeout.value === '' ? 60000 : manualTimeout.value;
+        if (!Number.isInteger(ms) || ms < 0 || ms > 600000) {
+          sendError.value = { panel: 'output', text: '租期须为 0 至 600000 的整数（毫秒）' };
           return;
         }
-
-        fetch('api/control', {
-          method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: body
-        }).then(function (r) {
-          return r.json().catch(function () { return null; }).then(function (j) { return { status: r.status, ok: r.ok, j: j }; });
-        }).then(function (res) {
-          var j = res.j;
-          if (res.ok && j && j.ok === true) {
-            var sent = j.sent && typeof j.sent === 'object'
-              ? ' · ' + Object.keys(j.sent).map(function (k) { return k + '=' + j.sent[k]; }).join(', ') : '';
-            done(true, '下发成功：' + desc + sent);
-          } else {
-            var reason = (j && (j.error || j.detail || j.message)) || ('HTTP ' + res.status);
-            if (typeof reason !== 'string') reason = JSON.stringify(reason);
-            done(false, '下发失败：' + desc + ' · ' + reason);
+        postControl({ [output.action]: value, manual_timeout_ms: ms || 60000 });
+      }
+      function validTrackId(id) {
+        return typeof id === 'string' && /^[A-Za-z0-9_.-]{1,32}$/.test(id);
+      }
+      function playTrack(id) { return postControl({ cmd_music: 1, cmd_track_id: id }); }
+      function sendVolume(e) {
+        volumeDraft.value = null;
+        postControl({ cmd_volume: Number(e.target.value) });
+      }
+      async function postControl(action, desc, onSuccess, scenario) {
+        // 点击与定时刷新可能相差一帧；提交前重新取时，不入队、不重放。
+        now.value = Date.now();
+        if (!deviceOnline.value) {
+          var offline = '设备离线，禁止下发';
+          controlResult.value = { ok: false, ts: now.value, text: offline };
+          sendError.value = { panel: panelOf(action), text: offline };
+          return;
+        }
+        if (controlBusy.value) return;
+        // 固件缺省会重播或拒绝。找不到当前曲时 index 为 -1，显式选择首曲。
+        if (action.cmd_music === 3 && action.cmd_track_id === undefined && tracks.value.length) {
+          var list = tracks.value;
+          var index = list.findIndex(track => track.id === telemetry.music_track_id);
+          action = { ...action, cmd_track_id: list[(index + 1) % list.length].id };
+        }
+        if (action.cmd_music === 1 && !tracks.value.length) {
+          sendError.value = { panel: 'music', text: '无可用曲目' };
+          return;
+        }
+        if ((action.cmd_music === 1 || action.cmd_track_id !== undefined) && !validTrackId(action.cmd_track_id)) {
+          sendError.value = { panel: 'music', text: '曲目 ID 必须为 1–32 位字母、数字、点、下划线或连字符' };
+          return;
+        }
+        controlBusy.value = true;
+        controlResult.value = null;
+        currentReceipt.value = null;
+        sendError.value = { panel: '', text: '' };
+        var id = makeCmdId();
+        var payload = { ...action, cmd_id: id, cmd_ttl_ms: 10000 };
+        if (deviceOnline.value && telemetry.state_version > 0) payload.state_version = telemetry.state_version;
+        desc = desc || describe(payload);
+        var local = { payload, desc, onSuccess }, demoPending = false;
+        inFlight.set(id, local);
+        currentId.value = id;
+        try {
+          var j = demoMode.value
+            ? await demoPostControl(payload, scenario)
+            : await apiFetch('/api/control', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload) }, CONTROL_TIMEOUT_MS);
+          if (disposed) return;
+          if (j.cmd_id && j.cmd_id !== id) {
+            inFlight.delete(id); id = j.cmd_id; currentId.value = id; inFlight.set(id, local);
           }
-        }).catch(function (e) {
-          done(false, '下发失败：' + desc + ' · 无法连接后端（' + ((e && e.message) || e) + '）');
-        });
+          if (j.status === 'failed') {
+            mergeCommand({ cmd_id: id, status: 'failed', request_id: j.request_id, reason: null, payload }, true);
+          } else {
+            // ok 描述云端调用；设备回执可能先到，HTTP 会携带实际状态。模拟器拒绝另带原因。
+            var ack = !j.ok && j.cloud?.applied;
+            var status = resultStatus(ack?.cmd_result) || j.status || (j.ok ? 'pending' : '');
+            if (!Object.prototype.hasOwnProperty.call(statusLabels, status)) {
+              throw new Error(j.error || j.detail || '服务端未接收');
+            }
+            if (status === 'duplicate') mergeCommand({ cmd_id: id, status: 'pending', payload }, true);
+            mergeCommand({ cmd_id: id, status, request_id: j.request_id, payload,
+              reason: ack?.cmd_reason ?? j.reason, cloudFailed: !j.ok && !ack }, true);
+          }
+          if (demoMode.value && j.status !== 'failed') {
+            demoPending = true;
+            queueDemoReply(payload, scenario);
+          } else if (!demoMode.value && inFlight.has(id)) {
+            // 旧服务端没有设备回执，只更新已下发的阈值配置，不冒充执行成功。
+            if (j.ok && !j.cmd_id && onSuccess) onSuccess();
+          } else inFlight.delete(id);
+        } catch (e) {
+          if (disposed) return;
+          var cmd = commandById(id);
+          var message = e.message || '网络异常';
+          if (e instanceof ControlRefusal) {
+            if (cmd) {
+              // 同 ID 已有回执时只补充 HTTP 提示，不能覆盖设备结果。
+              cmd.httpRefusal = message;
+            } else {
+              inFlight.delete(id);
+              controlResult.value = { ok: false, refused: true, ts: Date.now(), text: desc + ' · ' + message };
+              sendError.value = { panel: panelOf(payload), text: message };
+            }
+            return;
+          }
+          // HTTP 传输异常不是设备回执，也不是服务端 failed。仅无结果时显示未知。
+          if (cmd) {
+            cmd.transportError = message;
+            if (cmd.status === 'pending') updateControlResult(cmd);
+          } else if (inFlight.has(id)) {
+            mergeCommand({ cmd_id: id, status: 'pending', transportError: message }, false);
+          }
+        } finally {
+          if (!demoPending) {
+            controlBusy.value = false;
+            // 未决命令继续等 WS；断线只补查原 ID，绝不重发。
+            if (inFlight.has(id) && !polls.has(id)) {
+              polls.set(id, { next: Date.now() + 1000, end: Date.now() + 15000, busy: false });
+            }
+          }
+        }
       }
 
       function sendRearm() { postControl({ cmd_lock_state: 0 }, '远程重新布防（cmd_lock_state=0）'); }
@@ -1211,6 +1863,7 @@
         var filtered = sum / st.rawBuf.length;
         st.rowId += 1;
         return {
+          ...st.extra,
           id: st.rowId, ts: new Date(tsMs).toISOString(),
           temp_raw: r2(n.raw), temp_filtered: r2(filtered), humidity: r2(n.hum),
           tilt_angle: r2(n.tilt), accel_g: r3(n.accel),
@@ -1227,10 +1880,89 @@
         alarms.value.unshift(a);
         if (alarms.value.length > MAX_ALARMS) alarms.value.length = MAX_ALARMS;
       }
+      function toggleDemoLink() {
+        if (!demoMode.value || controlBusy.value) return;
+        wsStatus.value = wsStatus.value === 'offline' ? 'demo' : 'offline';
+      }
+      function demoScenario(kind) {
+        if (!demoMode.value) return;
+        if (kind === 'unknownNext') {
+          if (controlBusy.value || !deviceOnline.value) return;
+          Object.assign(demoState.extra, { music_state: 0, music_track_id: '' });
+          applyTelemetry(demoState.extra);
+          return postControl({ cmd_music: 3 });
+        }
+        return postControl({ cmd_volume: telemetry.music_volume }, '演示音量指令', null, kind);
+      }
+      async function demoPostControl(payload, scenario) {
+        function delay() { return new Promise(resolve => { demoReplyTimer = setTimeout(resolve, 700); }); }
+        if (scenario === 'unauthorized') checkControlRefusal(401, { detail: 'unauthorized' });
+        if (scenario === 'invalidRequest') checkControlRefusal(400, { error: '参数错误: cmd_volume 超出范围' });
+        if (scenario === 'lateTimeout') {
+          demoReply(demoState, payload.cmd_id, 0, 0);
+          await delay();
+          applyDemoControl(payload);
+        }
+        if (scenario === 'lateTimeout' || scenario === 'noReplyTimeout') {
+          await delay();
+          throw new Error('请求超时');
+        }
+        return { ok: scenario !== 'failed', cmd_id: payload.cmd_id, request_id: 'demo', status: scenario === 'failed' ? 'failed' : 'pending' };
+      }
+      function queueDemoReply(payload, scenario) {
+        function apply() {
+          applyDemoControl(payload);
+          controlBusy.value = false;
+        }
+        if (scenario !== 'duplicate' && scenario !== 'lateFailure') {
+          demoReplyTimer = setTimeout(apply, 300);
+          return;
+        }
+        demoReply(demoState, payload.cmd_id, 0, 0);
+        demoReplyTimer = setTimeout(function () {
+          if (scenario === 'lateFailure') {
+            mergeCommand({ cmd_id: payload.cmd_id, status: 'failed', reason: null }, true);
+          } else {
+            demoReply(demoState, payload.cmd_id, 5, 0);
+          }
+          demoReplyTimer = setTimeout(apply, 1000);
+        }, 800);
+      }
+      function demoReply(st, id, result, reason) {
+        Object.assign(st.extra, { cmd_id: id, cmd_result: result, cmd_reason: reason });
+        // 使用真实入口发送纯状态回执；绝不伪造传感器采样。
+        applyTelemetry({ ...st.extra, state_ts: new Date().toISOString(), ts: telemetry.ts,
+          lock_state: st.lock, alarm_type: st.alarmType, buzzer_on: st.buzzer });
+      }
+      function endDemoLease(st, reason) {
+        st.extra.manual_active = 0;
+        st.extra.led_state = st.lock === 0 ? 0 : 1;
+        st.extra.fan_state = 0;
+        st.extra.state_version++;
+        demoReply(st, st.leaseId, 4, reason);
+      }
       function applyDemoControl(payload) {
         var st = demoState;
-        if (!st) return { sent: payload };
         var parts = [];
+        var x = st.extra;
+        if (payload.cmd_led != null || payload.cmd_fan != null) {
+          if (st.lock === 1) { demoReply(st, payload.cmd_id, 2, 5); return; }
+          if (payload.cmd_led != null) x.led_state = payload.cmd_led;
+          if (payload.cmd_fan != null) x.fan_state = payload.cmd_fan;
+          st.leaseId = payload.cmd_id;
+          st.end = Date.now() + payload.manual_timeout_ms;
+          x.manual_active = 1;
+          parts.push(describe(payload));
+        }
+        if (payload.cmd_music != null) {
+          if (payload.cmd_music === 1 || payload.cmd_music === 3) {
+            x.music_track_id = payload.cmd_track_id || x.music_track_id;
+            if (!x.music_track_id) { demoReply(st, payload.cmd_id, 2, 7); return; }
+          }
+          x.music_state = payload.cmd_music === 3 ? 1 : payload.cmd_music;
+          parts.push(describe(payload));
+        }
+        if (payload.cmd_volume != null) { x.music_volume = payload.cmd_volume; parts.push(describe(payload)); }
         if (payload.cmd_lock_state === 0) { st.lock = 0; st.alarmType = 0; st.buzzer = 0; parts.push('远程重新布防'); }
         else if (payload.cmd_lock_state === 2) { st.lock = 2; st.alarmType = 0; st.buzzer = 0; parts.push('远程解锁'); }
         if (payload.cmd_buzzer === 0) {
@@ -1255,7 +1987,9 @@
         if (payload.cmd_lock_state === 2) kind = 'remote_unlock';
         else if (payload.cmd_lock_state === 0) kind = 'rearm';
         pushDemoAlarm({ kind: kind, lock_state: st.lock, alarm_type: st.alarmType, message: '控制下发：' + parts.join('；') });
-        return { sent: payload };
+        if (!x.manual_active) x.led_state = Number(st.lock !== 0);
+        x.state_version++;
+        demoReply(st, payload.cmd_id, 1, 0);
       }
       function startDemo() {
         if (demoStarted) return;
@@ -1267,8 +2001,15 @@
         reconnectAttempt.value = 0;
         nextReconnectAt.value = 0;
 
+        healthText.value = '演示模式 · 未访问服务器';
+        tracks.value = [
+          { id: 'demo_01', title: '清晨', artist: '本地演示', duration_ms: 32000, bitrate_bps: 36000 },
+          { id: 'demo_02', title: '湖畔', artist: '本地演示', duration_ms: 28000, bitrate_bps: 36000 }
+        ];
         var nowMs = Date.now();
         var st = {
+          extra: { boot_id: 1, state_version: 1, led_state: 0, fan_state: 0, manual_active: 0,
+            music_state: 0, music_track_id: 'demo_01', music_volume: 35, cmd_id: '', cmd_result: 0, cmd_reason: 0 },
           elapsed: 0, step: 0, rawBuf: [], lock: 0, alarmType: 0, buzzer: 0, phase: 'normal',
           rowId: 50000, alarmId: 90000, lastRow: null
         };
@@ -1291,7 +2032,7 @@
         }
         trimHistory();
         if (lastRow) { Object.assign(telemetry, normalizeTelemetry(lastRow)); }
-        lastDataAt.value = nowMs;
+        lastSampleTs.value = stamp(lastRow.ts);
 
         // 2) 预置历史事件（新 → 旧）
         var seedAlarms = [
@@ -1306,7 +2047,7 @@
         demoInterval = setInterval(demoTick, 500);
 
         function demoTick() {
-          if (!demoMode.value || !demoState) return;
+          if (!demoMode.value || !demoState || wsStatus.value === 'offline') return;
           var s = demoState;
           s.elapsed += 500;
           var p = s.elapsed % 30000;
@@ -1319,6 +2060,8 @@
             else if (phase === 'unlocked') { s.lock = 2; s.alarmType = 0; s.buzzer = 0; }
             else if (phase === 'rearmed') { s.lock = 0; s.alarmType = 0; s.buzzer = 0; }
           }
+          if (s.extra.manual_active && (s.lock === 1 || Date.now() >= s.end)) endDemoLease(s, s.lock === 1 ? 5 : 0);
+          if (!s.extra.manual_active) s.extra.led_state = s.lock === 1 ? s.step % 2 : Number(s.lock === 2);
           var r = makeDemoRow(s, Date.now(), phase);
           if (changed) {
             if (phase === 'excursion') {
@@ -1335,7 +2078,13 @@
 
       // ============ 生命周期 ============
       onMounted(function () {
-        tickTimer = setInterval(function () { now.value = Date.now(); }, 250);
+        tickTimer = setInterval(function () {
+          now.value = Date.now();
+          if (polls.size) pollCommands();
+          if (oledEvents.value.length && oledEvents.value[oledEvents.value.length - 1].until <= now.value) {
+            oledEvents.value = oledEvents.value.filter(e => e.until > now.value);
+          }
+        }, 250);
         nextTick(function () {
           initCharts();
           var isDemo = false;
@@ -1344,12 +2093,23 @@
             startDemo();     // 纯离线演示：不发起任何网络请求
             return;
           }
+          loadHealth();
+          healthTimer = setInterval(loadHealth, STALE_MS);
+          loadTracks();
+          loadCommands();
+
           loadAlarms();
           loadHistory();
           connectWS();
         });
       });
       onBeforeUnmount(function () {
+        disposed = true;
+        clearTimeout(demoReplyTimer);
+        clearInterval(healthTimer);
+
+        polls.clear();
+        inFlight.clear();
         clearInterval(tickTimer);
         clearInterval(demoInterval);
         clearTimeout(demoBeepTimer);
@@ -1364,9 +2124,15 @@
       // ============ 暴露给模板 ============
       return {
         // 状态
-        wsStatus: wsStatus, now: now, lastDataAt: lastDataAt, demoMode: demoMode, chartError: chartError,
+        wsStatus: wsStatus, now: now, lastSampleTs: lastSampleTs, demoMode: demoMode, chartError: chartError,
         pointCount: pointCount, maxPoints: MAX_POINTS, popupVisible: popupVisible,
         controlBusy: controlBusy, controlResult: controlResult,
+        envStatus, sampleTimeText, outputs, outputValue, sendOutput, manualTimeout, leaseText,
+        musicLabels, tracks, tracksError, currentTrack, streamPath, durationText, volumeDraft,
+        playTrack, sendVolume, postControl, loadTracks, loadCommands, commands, commandsError,
+        currentCommand, musicReceipt, peripheralReceipt, sendError, statusLabels, oledEvents,
+        duplicateNotice, transportNotice, httpNotice, cloudText, sourceText, toggleDemoLink, demoScenario,
+        tone, receiptText, boardText, feedbackText, reasonText, tokenDraft, tokenNote, saveToken, healthText,
         telemetry: telemetry, alarms: alarms, thresholds: thresholds, form: form,
         mainChartEl: mainChartEl, secChartEl: secChartEl,
         // 计算属性

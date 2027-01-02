@@ -9,10 +9,11 @@ import json
 import logging
 import threading
 import time
+import uuid
 from datetime import datetime, timezone
 from typing import Any, Optional
 
-from db import Database, utc_now_iso
+from db import COMMAND_STATUS, Database, utc_now_iso
 
 LOG = logging.getLogger("coldchain.pipeline")
 
@@ -72,7 +73,7 @@ def to_float(value: Any) -> Optional[float]:
         return None
     try:
         f = float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
     if f != f or f in (float("inf"), float("-inf")):
         return None
@@ -84,7 +85,7 @@ def to_int(value: Any, default: int = 0) -> int:
         return default
     try:
         return int(round(float(value)))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return default
 
 
@@ -142,8 +143,31 @@ class Broadcaster:
 # ---------------------------------------------------------------------------
 # 管道
 # ---------------------------------------------------------------------------
-# 远程控制后抑制重复状态跳变事件的有效期（秒）
+# 仅对不携带回执的旧设备或拆帧状态使用短时兜底，带 ID 的回执直接按原请求归因。
 REMOTE_EVENT_SUPPRESS_SEC = 10.0
+MUSIC_KEYS = ("music_state", "music_track_id", "music_volume")
+OUTPUT_KEYS = ("boot_id", "state_version", "led_state", "fan_state", "manual_active", *MUSIC_KEYS)
+ENV_KEYS = ("temp_raw", "temp_filtered", "humidity")
+MOTION_KEYS = ("tilt_angle", "accel_g")
+LOCK_KEYS = ("lock_state", "alarm_type", "buzzer_on")
+THRESHOLD_KEYS = ("temp_min", "temp_max")
+DISPATCH_FAILED = "云端下发失败，设备未收到命令"
+
+
+def _extra(params: dict[str, Any], receipt: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+    # 没有完整回执时留空 ID，避免界面把缺省的结果 0 当成 accepted。
+    return {
+        **{k: to_int(params.get(k)) for k in OUTPUT_KEYS if k != "music_track_id"},
+        "music_track_id": str(params.get("music_track_id") or ""),
+        "cmd_id": receipt["cmd_id"] if receipt else "",
+        "cmd_result": receipt["result"] if receipt else 0,
+        "cmd_reason": receipt["reason"] if receipt else 0,
+    }
+
+
+def _music(row: dict[str, Any]) -> dict[str, Any]:
+    return {"state": row["music_state"], "track_id": row["music_track_id"],
+            "volume": row["music_volume"], "ts": row.get("state_ts") or row["ts"]}
 
 
 class Pipeline:
@@ -152,47 +176,107 @@ class Pipeline:
         self.broadcaster = broadcaster
         self._lock = threading.Lock()
         self._last: Optional[dict[str, Any]] = None
-        # (target_lock_state, expire_monotonic)：远程解锁/重新布防下发后，
+        # (target_lock_state, expire_monotonic, cmd_id)：远程解锁/重新布防下发后，
         # 短时间内设备确认该状态不再重复记一条 NFC 解锁 / 重新布防日志。
-        self._pending_remote_lock: Optional[tuple[int, float]] = None
+        self._pending_remote_lock: Optional[tuple[int, float, str]] = None
 
     def restore(self) -> None:
         """启动时从数据库恢复最近一条遥测，用于状态跳变判定。"""
         with self._lock:
             self._last = self.db.get_last_telemetry()
+            if self._last is not None:
+                self._last.update(_extra({}))
 
     @property
     def last(self) -> Optional[dict[str, Any]]:
         return self._last
 
+    @property
+    def music(self) -> dict[str, Any]:
+        return _music(self._last or {**_extra({}), "ts": utc_now_iso()})
+
+    def _receipt(self, params: dict[str, Any], ts: str) -> tuple[Optional[dict[str, Any]], Optional[int]]:
+        """返回原始 WS 回执及对应的锁目标；不把持久化的请求内容放到回执中。"""
+        cmd_id = str(params.get("cmd_id") or "")
+        if not cmd_id or params.get("cmd_result") is None:
+            return None, None
+        result = to_float(params["cmd_result"])
+        if result not in COMMAND_STATUS:
+            LOG.warning("忽略未知命令回执结果: %r", params["cmd_result"])
+            return None, None
+        result = int(result)
+        status = COMMAND_STATUS[result]
+        reason = to_float(params.get("cmd_reason", 0))
+        if reason not in range(9):
+            LOG.warning("忽略非法命令回执 cmd_reason=%r", params.get("cmd_reason"))
+            return None, None
+        reason = int(reason)
+        now = time.time()
+        command = self.db.update_command_status(cmd_id, status, reason, now)
+        self.db.insert_audit(now, "", "receipt", cmd_id, status)
+
+        # commands 以 cmd_id 为主键，云失败、并发下发和进程重启都不会丢失原动作。
+        target = command["payload"].get("cmd_lock_state")
+        pending = self._pending_remote_lock
+        if pending and pending[2] == cmd_id and (result in (2, 3) or to_int(params.get("lock_state"), -1) == target):
+            self._pending_remote_lock = None
+        if result == 1 and target is not None and "lock_state" not in params:
+            # 先有回执、后有无 ID 的独立锁状态帧。
+            self._pending_remote_lock = (target, time.monotonic() + REMOTE_EVENT_SUPPRESS_SEC, cmd_id)
+        if not command["payload"] and result in (1, 5):
+            # 没有原请求的外部回执不能证明本地 NFC 签收。
+            target = 2
+        frame = {"cmd_id": cmd_id, "request_id": command["request_id"], "status": status,
+                 "result": result, "reason": reason, "ts": ts}
+        return frame, target
+
     # ------------------------------------------------------------- 遥测入库
     def ingest(self, params: dict[str, Any], ts: Any = None) -> tuple[dict[str, Any], list[dict[str, Any]]]:
         """接收一条设备属性字典（物模型标识符），入库并广播。返回 (TelemetryRow, 新增 AlarmRow 列表)。"""
         ts_norm = normalize_ts(ts) or utc_now_iso()
-        row_in = {
-            "ts": ts_norm,
-            "temp_raw": to_float(params.get("temp_raw")),
-            "temp_filtered": to_float(params.get("temp_filtered")),
-            "humidity": to_float(params.get("humidity")),
-            "tilt_angle": to_float(params.get("tilt_angle")),
-            "accel_g": to_float(params.get("accel_g")),
-            "lock_state": to_int(params.get("lock_state"), 0),
-            "alarm_type": to_int(params.get("alarm_type"), 0),
-            "buzzer_on": to_int(params.get("buzzer_on"), 0),
-        }
-
         with self._lock:
             prev = self._last
-            row = self.db.insert_telemetry(row_in)
-            suppress_ls = self._consume_pending_remote_lock(int(row["lock_state"]))
-            events = self._detect_events(prev, row, suppress_lock_state=suppress_ls)
-            alarms = [self.db.insert_alarm(ev) for ev in events]
-            self._last = row
+            receipt, suppress_ls = self._receipt(params, ts_norm)
+            # 只有真实温湿度值推进有效采样时间。运动、锁和输出增量另记状态时间，
+            # 不把旧温湿度补成新样本，也不在尚无样本时制造时间戳。
+            env = {k: to_float(params.get(k)) for k in ENV_KEYS}
+            has_sample = any(value is not None for value in env.values())
+            has_outputs = any(k in params for k in (*LOCK_KEYS, *MOTION_KEYS, *OUTPUT_KEYS, *THRESHOLD_KEYS))
+            merged = {**(prev or {}), **params}
+            lock = {k: to_int(merged.get(k)) for k in LOCK_KEYS}
+            if has_sample:
+                motion = {k: to_float(params.get(k)) for k in MOTION_KEYS}
+                row = self.db.insert_telemetry({"ts": ts_norm, **env, **motion, **lock})
+            else:
+                motion = {k: to_float(merged.get(k)) for k in MOTION_KEYS}
+                base = prev or {"id": 0, "ts": None, **dict.fromkeys(ENV_KEYS)}
+                row = {**base, **motion, **lock, "state_ts": ts_norm}
+            row.update(_extra(merged if receipt or not has_sample else params, receipt))
+            # 只信设备实际上报的阈值，不把未确认的下行请求当作生效配置。
+            for key in THRESHOLD_KEYS:
+                value = to_float(merged.get(key))
+                if value is not None and -40 <= value <= 125:
+                    row[key] = value
+            alarms = []
+            if "lock_state" in params or "alarm_type" in params:
+                if not receipt and "lock_state" in params:
+                    suppress_ls = self._consume_pending_remote_lock(row["lock_state"])
+                events = self._detect_events(prev, row, suppress_lock_state=suppress_ls)
+                alarms = [self.db.insert_alarm(ev) for ev in events]
+            if has_sample or has_outputs or receipt:
+                self._last = row
+            previous = prev or _extra({})
+            music_changed = any(row[k] != previous[k] for k in MUSIC_KEYS)
 
         # 广播在锁外进行（publish 非阻塞）
-        self.broadcaster.publish({"type": "telemetry", "data": row})
+        if has_sample or has_outputs:
+            self.broadcaster.publish({"type": "telemetry", "data": row})
         for alarm in alarms:
             self.broadcaster.publish({"type": "alarm", "data": alarm})
+        if receipt:
+            self.broadcaster.publish({"type": "command", "cmd": receipt})
+        if music_changed:
+            self.broadcaster.publish({"type": "music", "music": _music(row)})
         return row, alarms
 
     def _consume_pending_remote_lock(self, reported_ls: int) -> Optional[int]:
@@ -200,7 +284,7 @@ class Pipeline:
         pending = self._pending_remote_lock
         if pending is None:
             return None
-        target_ls, expire_at = pending
+        target_ls, expire_at, _cmd_id = pending
         if time.monotonic() > expire_at:
             self._pending_remote_lock = None
             return None
@@ -219,7 +303,7 @@ class Pipeline:
         prev_at = int(prev["alarm_type"]) if prev else 0
         ls = int(row["lock_state"])
         at = int(row["alarm_type"])
-        ts = row["ts"]
+        ts = row.get("state_ts") or row["ts"]
         events: list[dict[str, Any]] = []
 
         if ls == 1 and (prev is None or prev_ls != 1 or prev_at != at):
@@ -259,18 +343,61 @@ class Pipeline:
         return f"报警触发（类型 {alarm_type}）"
 
     # ------------------------------------------------------------- 控制记录
-    def record_control(self, sent: dict[str, Any]) -> list[dict[str, Any]]:
-        """把 POST /api/control 的下发动作写入 alarm_logs 并广播。"""
-        ts = utc_now_iso()
+    def record_control(self, sent: dict[str, Any], request_id: str = "", device: str = "",
+                       cmd_id: Optional[str] = None, *, log_actions: bool = True) -> list[dict[str, Any]]:
+        """先登记 pending，防止同步回执被覆盖；旧调用仍直接记录操作日志。"""
+        cmd_id = cmd_id or sent.get("cmd_id") or uuid.uuid4().hex[:16]
+        sent["cmd_id"] = cmd_id
+        request_id = request_id or str(uuid.uuid4())
         with self._lock:
-            last = self._last or {}
-            cur_ls = int(last.get("lock_state") or 0)
+            command = self.db.upsert_command(cmd_id, request_id, device, sent, "pending", 0, time.time())
+            if command["request_id"] != request_id:
+                return []  # 同一 cmd_id 的重试不能再次写远程操作日志
+            if "cmd_lock_state" in sent:
+                deadline = time.monotonic() + REMOTE_EVENT_SUPPRESS_SEC
+                self._pending_remote_lock = (int(sent["cmd_lock_state"]), deadline, cmd_id)
+        return self.finish_control(sent, True, request_id)["alarms"] if log_actions else []
+
+    def finish_control(self, sent: dict[str, Any], ok: bool, request_id: str = "") -> dict[str, Any]:
+        """与设备回执串行判定下发结果，返回实际状态，保留原请求的告警记录。"""
+        cmd_id = sent["cmd_id"]
+        with self._lock:
+            command = self.db.get_command(cmd_id)
+            if not command and not ok:
+                command = self.db.upsert_command(cmd_id, request_id, "", sent, "pending", 0, time.time())
+            matches = bool(command and (not request_id or command["request_id"] == request_id))
+            changed = False
+            if not ok:
+                now = time.time()
+                if matches and command["status"] == "pending":
+                    command = self.db.update_command_status(cmd_id, "failed", None, now)
+                    changed = command["status"] == "failed"
+                if changed:
+                    # 仅撤销无 ID 的猜测；迟到的具名回执仍按 commands.payload 归因。
+                    if self._pending_remote_lock and self._pending_remote_lock[2] == cmd_id:
+                        self._pending_remote_lock = None
+                    # 只投递；在释放锁前入队，以免失败帧排到随后抵达的真实回执之后。
+                    self.broadcaster.publish({"type": "command", "cmd": {
+                        "cmd_id": cmd_id, "request_id": command["request_id"], "status": "failed",
+                        "result": None, "reason": None, "detail": DISPATCH_FAILED, "ts": utc_now_iso(),
+                    }})
+                audit = DISPATCH_FAILED if changed else "保留原命令状态: " + str(command["status"])
+                self.db.insert_audit(now, "", "dispatch", cmd_id, audit)
+            cur_ls = int((self._last or {}).get("lock_state") or 0)
+        command = command or {}
+        return {
+            "cmd_id": cmd_id, "request_id": command.get("request_id", request_id),
+            "status": command.get("status"), "reason": command.get("reason"),
+            "changed_to_failed": changed,
+            "alarms": self._log_control(sent, cur_ls) if ok and matches else [],
+        }
+
+    def _log_control(self, sent: dict[str, Any], cur_ls: int) -> list[dict[str, Any]]:
+        ts = utc_now_iso()
         rows: list[dict[str, Any]] = []
 
         if "cmd_lock_state" in sent:
             val = int(sent["cmd_lock_state"])
-            with self._lock:
-                self._pending_remote_lock = (val, time.monotonic() + REMOTE_EVENT_SUPPRESS_SEC)
             if val == 2:
                 rows.append({"ts": ts, "kind": KIND_REMOTE_UNLOCK, "lock_state": 2, "alarm_type": 0,
                              "message": "远程解锁（cmd_lock_state=2）"})

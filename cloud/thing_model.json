@@ -133,11 +133,10 @@
       "accessMode": "rw",
       "required": false,
       "dataType": {
-        "type": "int",
+        "type": "enum",
         "specs": {
-          "min": "0",
-          "max": "2",
-          "step": "1"
+          "0": "重新布防",
+          "2": "远程解锁"
         }
       }
     },
@@ -195,11 +194,268 @@
       "dataType": {
         "type": "double",
         "specs": {
-          "min": "0",
-          "max": "180",
+          "min": "5",
+          "max": "90",
           "unit": "°",
           "unitName": "度",
           "step": "0.1"
+        }
+      }
+    },
+    {
+      "identifier": "boot_id",
+      "name": "启动标识",
+      "accessMode": "r",
+      "required": false,
+      "dataType": {
+        "type": "int",
+        "specs": {
+          "min": "0",
+          "max": "2147483647",
+          "step": "1"
+        }
+      }
+    },
+    {
+      "identifier": "state_version",
+      "name": "状态版本",
+      "accessMode": "rw",
+      "required": false,
+      "dataType": {
+        "type": "int",
+        "specs": {
+          "min": "0",
+          "max": "2147483647",
+          "step": "1"
+        }
+      }
+    },
+    {
+      "identifier": "led_state",
+      "name": "暖白灯输出状态",
+      "accessMode": "r",
+      "required": false,
+      "dataType": {
+        "type": "int",
+        "specs": {
+          "min": "0",
+          "max": "1",
+          "step": "1"
+        }
+      }
+    },
+    {
+      "identifier": "fan_state",
+      "name": "风扇输出状态",
+      "accessMode": "r",
+      "required": false,
+      "dataType": {
+        "type": "int",
+        "specs": {
+          "min": "0",
+          "max": "1",
+          "step": "1"
+        }
+      }
+    },
+    {
+      "identifier": "manual_active",
+      "name": "人工控制租约生效",
+      "accessMode": "r",
+      "required": false,
+      "dataType": {
+        "type": "int",
+        "specs": {
+          "min": "0",
+          "max": "1",
+          "step": "1"
+        }
+      }
+    },
+    {
+      "identifier": "music_state",
+      "name": "音乐播放状态",
+      "accessMode": "r",
+      "required": false,
+      "dataType": {
+        "type": "enum",
+        "specs": {
+          "0": "stopped",
+          "1": "playing",
+          "2": "paused",
+          "3": "prefetching"
+        }
+      }
+    },
+    {
+      "identifier": "music_track_id",
+      "name": "当前曲目标识",
+      "accessMode": "r",
+      "required": false,
+      "dataType": {
+        "type": "text",
+        "specs": {
+          "length": "32"
+        }
+      }
+    },
+    {
+      "identifier": "music_volume",
+      "name": "扬声器音量",
+      "accessMode": "r",
+      "required": false,
+      "dataType": {
+        "type": "int",
+        "specs": {
+          "min": "0",
+          "max": "100",
+          "step": "1"
+        }
+      }
+    },
+    {
+      "identifier": "cmd_id",
+      "name": "应用命令标识",
+      "accessMode": "rw",
+      "required": false,
+      "dataType": {
+        "type": "text",
+        "specs": {
+          "length": "32"
+        }
+      }
+    },
+    {
+      "identifier": "cmd_result",
+      "name": "命令结果",
+      "accessMode": "r",
+      "required": false,
+      "dataType": {
+        "type": "enum",
+        "specs": {
+          "0": "accepted",
+          "1": "applied",
+          "2": "rejected",
+          "3": "expired",
+          "4": "timeout",
+          "5": "duplicate"
+        }
+      }
+    },
+    {
+      "identifier": "cmd_reason",
+      "name": "命令原因",
+      "accessMode": "r",
+      "required": false,
+      "dataType": {
+        "type": "enum",
+        "specs": {
+          "0": "none",
+          "1": "unsupported",
+          "2": "invalid_value",
+          "3": "stale_version",
+          "4": "expired",
+          "5": "preempted_by_alarm",
+          "6": "busy",
+          "7": "no_track",
+          "8": "stream_unavailable"
+        }
+      }
+    },
+    {
+      "identifier": "cmd_ttl_ms",
+      "name": "命令有效期（毫秒）",
+      "accessMode": "rw",
+      "required": false,
+      "dataType": {
+        "type": "int",
+        "specs": {
+          "min": "1000",
+          "max": "60000",
+          "step": "1"
+        }
+      }
+    },
+    {
+      "identifier": "cmd_led",
+      "name": "暖白灯控制指令",
+      "accessMode": "rw",
+      "required": false,
+      "dataType": {
+        "type": "int",
+        "specs": {
+          "min": "0",
+          "max": "1",
+          "step": "1"
+        }
+      }
+    },
+    {
+      "identifier": "cmd_fan",
+      "name": "风扇开关指令",
+      "accessMode": "rw",
+      "required": false,
+      "dataType": {
+        "type": "int",
+        "specs": {
+          "min": "0",
+          "max": "1",
+          "step": "1"
+        }
+      }
+    },
+    {
+      "identifier": "manual_timeout_ms",
+      "name": "人工控制租约（毫秒）",
+      "accessMode": "rw",
+      "required": false,
+      "dataType": {
+        "type": "int",
+        "specs": {
+          "min": "0",
+          "max": "600000",
+          "step": "1"
+        }
+      }
+    },
+    {
+      "identifier": "cmd_music",
+      "name": "音乐控制指令",
+      "accessMode": "rw",
+      "required": false,
+      "dataType": {
+        "type": "enum",
+        "specs": {
+          "0": "stop",
+          "1": "play",
+          "2": "pause",
+          "3": "next"
+        }
+      }
+    },
+    {
+      "identifier": "cmd_track_id",
+      "name": "点播曲目标识",
+      "accessMode": "rw",
+      "required": false,
+      "dataType": {
+        "type": "text",
+        "specs": {
+          "length": "32"
+        }
+      }
+    },
+    {
+      "identifier": "cmd_volume",
+      "name": "音量控制指令",
+      "accessMode": "rw",
+      "required": false,
+      "dataType": {
+        "type": "int",
+        "specs": {
+          "min": "0",
+          "max": "100",
+          "step": "1"
         }
       }
     }
@@ -323,11 +579,10 @@
           "identifier": "cmd_lock_state",
           "name": "锁控制指令",
           "dataType": {
-            "type": "int",
+            "type": "enum",
             "specs": {
-              "min": "0",
-              "max": "2",
-              "step": "1"
+              "0": "重新布防",
+              "2": "远程解锁"
             }
           }
         },
@@ -377,11 +632,149 @@
           "dataType": {
             "type": "double",
             "specs": {
-              "min": "0",
-              "max": "180",
+              "min": "5",
+              "max": "90",
               "unit": "°",
               "unitName": "度",
               "step": "0.1"
+            }
+          }
+        },
+        {
+          "identifier": "boot_id",
+          "name": "启动标识",
+          "dataType": {
+            "type": "int",
+            "specs": {
+              "min": "0",
+              "max": "2147483647",
+              "step": "1"
+            }
+          }
+        },
+        {
+          "identifier": "state_version",
+          "name": "状态版本",
+          "dataType": {
+            "type": "int",
+            "specs": {
+              "min": "0",
+              "max": "2147483647",
+              "step": "1"
+            }
+          }
+        },
+        {
+          "identifier": "led_state",
+          "name": "暖白灯输出状态",
+          "dataType": {
+            "type": "int",
+            "specs": {
+              "min": "0",
+              "max": "1",
+              "step": "1"
+            }
+          }
+        },
+        {
+          "identifier": "fan_state",
+          "name": "风扇输出状态",
+          "dataType": {
+            "type": "int",
+            "specs": {
+              "min": "0",
+              "max": "1",
+              "step": "1"
+            }
+          }
+        },
+        {
+          "identifier": "manual_active",
+          "name": "人工控制租约生效",
+          "dataType": {
+            "type": "int",
+            "specs": {
+              "min": "0",
+              "max": "1",
+              "step": "1"
+            }
+          }
+        },
+        {
+          "identifier": "music_state",
+          "name": "音乐播放状态",
+          "dataType": {
+            "type": "enum",
+            "specs": {
+              "0": "stopped",
+              "1": "playing",
+              "2": "paused",
+              "3": "prefetching"
+            }
+          }
+        },
+        {
+          "identifier": "music_track_id",
+          "name": "当前曲目标识",
+          "dataType": {
+            "type": "text",
+            "specs": {
+              "length": "32"
+            }
+          }
+        },
+        {
+          "identifier": "music_volume",
+          "name": "扬声器音量",
+          "dataType": {
+            "type": "int",
+            "specs": {
+              "min": "0",
+              "max": "100",
+              "step": "1"
+            }
+          }
+        },
+        {
+          "identifier": "cmd_id",
+          "name": "应用命令标识",
+          "dataType": {
+            "type": "text",
+            "specs": {
+              "length": "32"
+            }
+          }
+        },
+        {
+          "identifier": "cmd_result",
+          "name": "命令结果",
+          "dataType": {
+            "type": "enum",
+            "specs": {
+              "0": "accepted",
+              "1": "applied",
+              "2": "rejected",
+              "3": "expired",
+              "4": "timeout",
+              "5": "duplicate"
+            }
+          }
+        },
+        {
+          "identifier": "cmd_reason",
+          "name": "命令原因",
+          "dataType": {
+            "type": "enum",
+            "specs": {
+              "0": "none",
+              "1": "unsupported",
+              "2": "invalid_value",
+              "3": "stale_version",
+              "4": "expired",
+              "5": "preempted_by_alarm",
+              "6": "busy",
+              "7": "no_track",
+              "8": "stream_unavailable"
             }
           }
         }
@@ -401,11 +794,10 @@
           "identifier": "cmd_lock_state",
           "name": "锁控制指令",
           "dataType": {
-            "type": "int",
+            "type": "enum",
             "specs": {
-              "min": "0",
-              "max": "2",
-              "step": "1"
+              "0": "重新布防",
+              "2": "远程解锁"
             }
           }
         },
@@ -455,11 +847,116 @@
           "dataType": {
             "type": "double",
             "specs": {
-              "min": "0",
-              "max": "180",
+              "min": "5",
+              "max": "90",
               "unit": "°",
               "unitName": "度",
               "step": "0.1"
+            }
+          }
+        },
+        {
+          "identifier": "cmd_id",
+          "name": "应用命令标识",
+          "dataType": {
+            "type": "text",
+            "specs": {
+              "length": "32"
+            }
+          }
+        },
+        {
+          "identifier": "cmd_ttl_ms",
+          "name": "命令有效期（毫秒）",
+          "dataType": {
+            "type": "int",
+            "specs": {
+              "min": "1000",
+              "max": "60000",
+              "step": "1"
+            }
+          }
+        },
+        {
+          "identifier": "state_version",
+          "name": "状态版本",
+          "dataType": {
+            "type": "int",
+            "specs": {
+              "min": "0",
+              "max": "2147483647",
+              "step": "1"
+            }
+          }
+        },
+        {
+          "identifier": "cmd_led",
+          "name": "暖白灯控制指令",
+          "dataType": {
+            "type": "int",
+            "specs": {
+              "min": "0",
+              "max": "1",
+              "step": "1"
+            }
+          }
+        },
+        {
+          "identifier": "cmd_fan",
+          "name": "风扇开关指令",
+          "dataType": {
+            "type": "int",
+            "specs": {
+              "min": "0",
+              "max": "1",
+              "step": "1"
+            }
+          }
+        },
+        {
+          "identifier": "manual_timeout_ms",
+          "name": "人工控制租约（毫秒）",
+          "dataType": {
+            "type": "int",
+            "specs": {
+              "min": "0",
+              "max": "600000",
+              "step": "1"
+            }
+          }
+        },
+        {
+          "identifier": "cmd_music",
+          "name": "音乐控制指令",
+          "dataType": {
+            "type": "enum",
+            "specs": {
+              "0": "stop",
+              "1": "play",
+              "2": "pause",
+              "3": "next"
+            }
+          }
+        },
+        {
+          "identifier": "cmd_track_id",
+          "name": "点播曲目标识",
+          "dataType": {
+            "type": "text",
+            "specs": {
+              "length": "32"
+            }
+          }
+        },
+        {
+          "identifier": "cmd_volume",
+          "name": "音量控制指令",
+          "dataType": {
+            "type": "int",
+            "specs": {
+              "min": "0",
+              "max": "100",
+              "step": "1"
             }
           }
         }
@@ -486,7 +983,25 @@
         "cmd_buzzer",
         "temp_max",
         "temp_min",
-        "tilt_max"
+        "tilt_max",
+        "boot_id",
+        "state_version",
+        "led_state",
+        "fan_state",
+        "manual_active",
+        "music_state",
+        "music_track_id",
+        "music_volume",
+        "cmd_id",
+        "cmd_result",
+        "cmd_reason",
+        "cmd_ttl_ms",
+        "cmd_led",
+        "cmd_fan",
+        "manual_timeout_ms",
+        "cmd_music",
+        "cmd_track_id",
+        "cmd_volume"
       ],
       "outputData": [
         {
@@ -599,11 +1114,10 @@
           "identifier": "cmd_lock_state",
           "name": "锁控制指令",
           "dataType": {
-            "type": "int",
+            "type": "enum",
             "specs": {
-              "min": "0",
-              "max": "2",
-              "step": "1"
+              "0": "重新布防",
+              "2": "远程解锁"
             }
           }
         },
@@ -653,11 +1167,232 @@
           "dataType": {
             "type": "double",
             "specs": {
-              "min": "0",
-              "max": "180",
+              "min": "5",
+              "max": "90",
               "unit": "°",
               "unitName": "度",
               "step": "0.1"
+            }
+          }
+        },
+        {
+          "identifier": "boot_id",
+          "name": "启动标识",
+          "dataType": {
+            "type": "int",
+            "specs": {
+              "min": "0",
+              "max": "2147483647",
+              "step": "1"
+            }
+          }
+        },
+        {
+          "identifier": "state_version",
+          "name": "状态版本",
+          "dataType": {
+            "type": "int",
+            "specs": {
+              "min": "0",
+              "max": "2147483647",
+              "step": "1"
+            }
+          }
+        },
+        {
+          "identifier": "led_state",
+          "name": "暖白灯输出状态",
+          "dataType": {
+            "type": "int",
+            "specs": {
+              "min": "0",
+              "max": "1",
+              "step": "1"
+            }
+          }
+        },
+        {
+          "identifier": "fan_state",
+          "name": "风扇输出状态",
+          "dataType": {
+            "type": "int",
+            "specs": {
+              "min": "0",
+              "max": "1",
+              "step": "1"
+            }
+          }
+        },
+        {
+          "identifier": "manual_active",
+          "name": "人工控制租约生效",
+          "dataType": {
+            "type": "int",
+            "specs": {
+              "min": "0",
+              "max": "1",
+              "step": "1"
+            }
+          }
+        },
+        {
+          "identifier": "music_state",
+          "name": "音乐播放状态",
+          "dataType": {
+            "type": "enum",
+            "specs": {
+              "0": "stopped",
+              "1": "playing",
+              "2": "paused",
+              "3": "prefetching"
+            }
+          }
+        },
+        {
+          "identifier": "music_track_id",
+          "name": "当前曲目标识",
+          "dataType": {
+            "type": "text",
+            "specs": {
+              "length": "32"
+            }
+          }
+        },
+        {
+          "identifier": "music_volume",
+          "name": "扬声器音量",
+          "dataType": {
+            "type": "int",
+            "specs": {
+              "min": "0",
+              "max": "100",
+              "step": "1"
+            }
+          }
+        },
+        {
+          "identifier": "cmd_id",
+          "name": "应用命令标识",
+          "dataType": {
+            "type": "text",
+            "specs": {
+              "length": "32"
+            }
+          }
+        },
+        {
+          "identifier": "cmd_result",
+          "name": "命令结果",
+          "dataType": {
+            "type": "enum",
+            "specs": {
+              "0": "accepted",
+              "1": "applied",
+              "2": "rejected",
+              "3": "expired",
+              "4": "timeout",
+              "5": "duplicate"
+            }
+          }
+        },
+        {
+          "identifier": "cmd_reason",
+          "name": "命令原因",
+          "dataType": {
+            "type": "enum",
+            "specs": {
+              "0": "none",
+              "1": "unsupported",
+              "2": "invalid_value",
+              "3": "stale_version",
+              "4": "expired",
+              "5": "preempted_by_alarm",
+              "6": "busy",
+              "7": "no_track",
+              "8": "stream_unavailable"
+            }
+          }
+        },
+        {
+          "identifier": "cmd_ttl_ms",
+          "name": "命令有效期（毫秒）",
+          "dataType": {
+            "type": "int",
+            "specs": {
+              "min": "1000",
+              "max": "60000",
+              "step": "1"
+            }
+          }
+        },
+        {
+          "identifier": "cmd_led",
+          "name": "暖白灯控制指令",
+          "dataType": {
+            "type": "int",
+            "specs": {
+              "min": "0",
+              "max": "1",
+              "step": "1"
+            }
+          }
+        },
+        {
+          "identifier": "cmd_fan",
+          "name": "风扇开关指令",
+          "dataType": {
+            "type": "int",
+            "specs": {
+              "min": "0",
+              "max": "1",
+              "step": "1"
+            }
+          }
+        },
+        {
+          "identifier": "manual_timeout_ms",
+          "name": "人工控制租约（毫秒）",
+          "dataType": {
+            "type": "int",
+            "specs": {
+              "min": "0",
+              "max": "600000",
+              "step": "1"
+            }
+          }
+        },
+        {
+          "identifier": "cmd_music",
+          "name": "音乐控制指令",
+          "dataType": {
+            "type": "enum",
+            "specs": {
+              "0": "stop",
+              "1": "play",
+              "2": "pause",
+              "3": "next"
+            }
+          }
+        },
+        {
+          "identifier": "cmd_track_id",
+          "name": "点播曲目标识",
+          "dataType": {
+            "type": "text",
+            "specs": {
+              "length": "32"
+            }
+          }
+        },
+        {
+          "identifier": "cmd_volume",
+          "name": "音量控制指令",
+          "dataType": {
+            "type": "int",
+            "specs": {
+              "min": "0",
+              "max": "100",
+              "step": "1"
             }
           }
         }

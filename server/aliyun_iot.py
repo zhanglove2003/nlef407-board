@@ -49,9 +49,17 @@ TELEMETRY_KEYS = (
     "lock_state",
     "alarm_type",
     "buzzer_on",
+    "boot_id", "state_version", "led_state", "fan_state", "manual_active",
+    "music_state", "music_track_id", "music_volume",
+    "cmd_id", "cmd_result", "cmd_reason",
 )
+REPORTED_KEYS = (*TELEMETRY_KEYS, "temp_min", "temp_max")  # 生效阈值不是温度测量
 # 物模型下发属性
-CONTROL_KEYS = ("cmd_lock_state", "cmd_buzzer", "temp_max", "temp_min", "tilt_max")
+CONTROL_KEYS = (
+    "cmd_lock_state", "cmd_buzzer", "temp_max", "temp_min", "tilt_max",
+    "cmd_id", "cmd_ttl_ms", "state_version", "cmd_led", "cmd_fan",
+    "manual_timeout_ms", "cmd_music", "cmd_track_id", "cmd_volume",
+)
 
 CONFIG_FIELDS = (
     "productKey",
@@ -432,10 +440,9 @@ def extract_params(payload: dict[str, Any]) -> dict[str, Any]:
                 params[ident] = it.get("value")
 
     # 扁平字典 / params 内嵌属性
-    if not any(k in params for k in TELEMETRY_KEYS):
-        for k in TELEMETRY_KEYS:
-            if k in payload:
-                params[k] = payload[k]
+    for k in REPORTED_KEYS:
+        if k in payload:
+            params.setdefault(k, payload[k])
     if isinstance(params.get("properties"), dict):
         merged = dict(params["properties"])
         merged.update({k: v for k, v in params.items() if k != "properties"})
@@ -720,7 +727,10 @@ class AliyunAmqpConsumer:
             self._log("忽略无法解析的消息体")
             return
         params = extract_params(payload)
-        if not any(k in params for k in TELEMETRY_KEYS):
+        # TELEMETRY_KEYS 也含回执字段；不能用缺省值伪造 cmd_result=0 (accepted)。
+        if payload.get("method") == "thing.service.property.set":
+            return  # cmd_id/state_version 是双向属性，下行不是设备上报
+        if not any(k in params for k in REPORTED_KEYS):
             # 非属性上报消息（如设备上下线事件等），忽略
             self._log("忽略非遥测消息: keys=%s", list(payload.keys())[:8])
             return
